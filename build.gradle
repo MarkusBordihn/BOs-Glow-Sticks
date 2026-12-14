@@ -18,6 +18,46 @@ tasks.register('fullCheck') {
   dependsOn ':Common:check', ':Fabric:check', ':Forge:check', ':NeoForge:check', 'allGameTests'
 }
 
+tasks.register('publishModrinth') {
+  group = 'publishing'
+  description = 'Publishes Forge, NeoForge and Fabric to Modrinth.'
+  dependsOn ':Forge:modrinth', ':NeoForge:modrinth', ':Fabric:modrinth'
+}
+
+tasks.register('publishDelay') {
+  description = 'Pauses between Modrinth and CurseForge uploads so logs do not interfere.'
+  mustRunAfter ':Forge:modrinth', ':NeoForge:modrinth', ':Fabric:modrinth'
+  doLast {
+    println 'Waiting 5 seconds before CurseForge upload...'
+    sleep(5000)
+  }
+}
+
+tasks.register('publishCurseForge') {
+  group = 'publishing'
+  description = 'Publishes Forge, NeoForge and Fabric to CurseForge.'
+  dependsOn ':Forge:curseforge', ':NeoForge:curseforge', ':Fabric:curseforge'
+}
+
+tasks.register('publishMods') {
+  group = 'publishing'
+  description = 'Runs fullCheck, then publishes to Modrinth and (after a 5s pause) CurseForge.'
+  dependsOn 'fullCheck', 'publishModrinth', 'publishDelay', 'publishCurseForge'
+}
+
+// Every upload task depends on fullCheck itself: mustRunAfter on the aggregate tasks would not
+// order their dependencies, so with parallel builds or --continue a jar could go out untested.
+subprojects {
+  tasks.configureEach { task ->
+    if (task.name == 'modrinth' || task.name == 'curseforge') {
+      task.dependsOn rootProject.tasks.named('fullCheck')
+    }
+    if (task.name == 'curseforge') {
+      task.mustRunAfter rootProject.tasks.named('publishDelay')
+    }
+  }
+}
+
 subprojects {
 
   apply plugin: 'java'
@@ -44,7 +84,8 @@ subprojects {
   }
 
   tasks.register('wrapper', Wrapper) {
-    gradleVersion = '9.7.1'
+    gradleVersion = '9.9.4'
+    distributionSha256Sum = 'b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b'
     distributionType = Wrapper.DistributionType.BIN
   }
 

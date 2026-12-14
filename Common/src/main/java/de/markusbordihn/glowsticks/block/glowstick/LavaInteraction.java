@@ -22,18 +22,17 @@ package de.markusbordihn.glowsticks.block.glowstick;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.Fluids;
 
 public class LavaInteraction {
 
   private static final float LAVA_EXPLOSION_STRENGTH = 0.5F;
 
   public static boolean isLavaBlock(BlockState blockState) {
-    return blockState.is(Blocks.LAVA) || blockState.getFluidState().is(Fluids.LAVA);
+    return blockState.getFluidState().is(FluidTags.LAVA);
   }
 
   public static void handleLavaDestruction(Level level, BlockPos lavaPosition, Entity source) {

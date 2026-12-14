@@ -56,6 +56,7 @@ public class GlowStickBlockProperties {
     return BlockBehaviour.Properties.of()
       .mapColor(MapColor.NONE)
       .noCollision()
+      .replaceable()
       .lightLevel(blockState -> 15)
       .randomTicks()
       .setId(
