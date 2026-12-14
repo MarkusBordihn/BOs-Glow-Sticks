@@ -30,15 +30,19 @@ import de.markusbordihn.glowsticks.config.GlowSticksConfig;
 import de.markusbordihn.glowsticks.data.GlowStickData;
 import de.markusbordihn.glowsticks.entity.projectile.GlowStickProjectile;
 import de.markusbordihn.glowsticks.item.GlowStickItem;
+import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ThreadedLevelLightEngine;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -86,6 +90,7 @@ public class GlowStickTests {
     new BlockPos(1, 1, 2)
   };
   private static final int AGE_BEFORE_PICKUP = 5;
+  private static final Duration LIGHT_UPDATE_TIMEOUT = Duration.ofSeconds(5);
 
   protected GlowStickTests() {
   }
@@ -817,7 +822,25 @@ public class GlowStickTests {
   }
 
   private static int getBlockLight(GameTestHelper helper, BlockPos blockPos) {
-    return helper.getLevel().getBrightness(LightLayer.BLOCK, helper.absolutePos(blockPos));
+    BlockPos absolutePos = helper.absolutePos(blockPos);
+    awaitPendingLightUpdates(helper.getLevel().getChunkSource().getLightEngine(), absolutePos);
+    return helper.getLevel().getBrightness(LightLayer.BLOCK, absolutePos);
+  }
+
+  // The game test server ticks unthrottled while the light engine runs on its own thread, so under
+  // machine load the tick based test timeout ran out before the light thread caught up. Blocking
+  // on the future would deadlock: only tryScheduleUpdate() on the server thread lets it run.
+  private static void awaitPendingLightUpdates(
+    ThreadedLevelLightEngine lightEngine, BlockPos blockPos) {
+    CompletableFuture<?> pendingLightUpdates =
+      lightEngine.waitForPendingTasks(
+        SectionPos.blockToSectionCoord(blockPos.getX()),
+        SectionPos.blockToSectionCoord(blockPos.getZ()));
+    long deadline = System.nanoTime() + LIGHT_UPDATE_TIMEOUT.toNanos();
+    while (!pendingLightUpdates.isDone() && System.nanoTime() < deadline) {
+      lightEngine.tryScheduleUpdate();
+      Thread.onSpinWait();
+    }
   }
 
   private static void assertBlockLight(
