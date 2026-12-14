@@ -23,18 +23,12 @@ import de.markusbordihn.glowsticks.Constants;
 import de.markusbordihn.glowsticks.block.ModBlocks;
 import de.markusbordihn.glowsticks.entity.ModEntity;
 import de.markusbordihn.glowsticks.item.GlowStickColor;
-import de.markusbordihn.glowsticks.item.GlowStickItem;
 import de.markusbordihn.glowsticks.item.ModItems;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.item.ItemProperties;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -46,17 +40,15 @@ public class ClientRenderer {
   public static void registerItemRenderer() {
     log.info("{} Client Setup ...", Constants.LOG_REGISTER_PREFIX);
 
-    ResourceLocation animationStep = new ResourceLocation(Constants.MOD_ID, GlowStickItem.TAG_STEP);
-    ResourceLocation activated =
-        new ResourceLocation(Constants.MOD_ID, GlowStickItem.TAG_ACTIVATED);
-
     for (GlowStickColor glowStickColor : GlowStickColor.values()) {
       ItemProperties.register(
-          ModItems.getGlowStickItem(glowStickColor), animationStep, ClientRenderer::getStepFromTag);
+          ModItems.getGlowStickItem(glowStickColor),
+          GlowStickItemProperties.STEP,
+          GlowStickItemProperties::getStep);
       ItemProperties.register(
           ModItems.getGlowStickItem(glowStickColor),
-          activated,
-          ClientRenderer::getActivatedFromTag);
+          GlowStickItemProperties.ACTIVATED,
+          GlowStickItemProperties::getActivated);
     }
 
     for (GlowStickColor glowStickColor : GlowStickColor.values()) {
@@ -83,22 +75,6 @@ public class ClientRenderer {
           ModItems.getGlowStickItem(glowStickColor),
           ModItems.getCreativeGlowStickItem(glowStickColor));
     }
-  }
-
-  public static float getStepFromTag(
-      final ItemStack itemStack, final ClientLevel level, final LivingEntity living, final int id) {
-    if (itemStack.getItem() instanceof GlowStickItem && living != null) {
-      CompoundTag compoundTag = itemStack.getTag();
-      if (compoundTag != null) {
-        return compoundTag.getInt(GlowStickItem.TAG_STEP);
-      }
-    }
-    return 0.0F;
-  }
-
-  public static float getActivatedFromTag(
-      final ItemStack itemStack, final ClientLevel level, final LivingEntity living, final int id) {
-    return GlowStickItem.isActivated(itemStack) ? 1.0F : 0.0F;
   }
 
   public static void registerRenderers() {

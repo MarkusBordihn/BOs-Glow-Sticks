@@ -104,7 +104,10 @@ public class GlowStickBlock extends FallingBlock implements SimpleWaterloggedBlo
     if (LavaInteraction.isLavaBlock(surfaceBlockState)) {
       LavaInteraction.handleLavaDestruction(level, blockPos, fallingBlockEntity);
       fallingBlockEntity.discard();
+      return;
     }
+
+    RedstoneCapable.recomputeChain(level, blockPos);
   }
 
   @Override
@@ -172,14 +175,22 @@ public class GlowStickBlock extends FallingBlock implements SimpleWaterloggedBlo
   @Override
   public void tick(
       BlockState blockState, ServerLevel serverLevel, BlockPos blockPos, RandomSource random) {
-    if (isFree(serverLevel.getBlockState(blockPos.below()))
-        && blockPos.getY() >= serverLevel.getMinBuildHeight()) {
-      FallingBlockEntity.fall(serverLevel, blockPos, blockState);
-      FallingLightTrail.placeTrail(serverLevel, blockPos);
+    if (tryFall(serverLevel, blockPos, blockState)) {
       return;
     }
 
     BlockStateManager.handleDespawnTick(blockState, serverLevel, blockPos, this);
+  }
+
+  private static boolean tryFall(ServerLevel serverLevel, BlockPos blockPos, BlockState blockState) {
+    if (!isFree(serverLevel.getBlockState(blockPos.below()))
+        || blockPos.getY() < serverLevel.getMinBuildHeight()) {
+      return false;
+    }
+
+    FallingBlockEntity.fall(serverLevel, blockPos, blockState);
+    FallingLightTrail.placeTrail(serverLevel, blockPos);
+    return true;
   }
 
   @Override
@@ -196,15 +207,7 @@ public class GlowStickBlock extends FallingBlock implements SimpleWaterloggedBlo
       Block neighborBlock,
       BlockPos neighborPos,
       boolean isMoving) {
-    if (level.isClientSide) {
-      return;
-    }
-
-    if (level instanceof ServerLevel serverLevel
-        && isFree(serverLevel.getBlockState(blockPos.below()))
-        && blockPos.getY() >= serverLevel.getMinBuildHeight()) {
-      FallingBlockEntity.fall(serverLevel, blockPos, blockState);
-      FallingLightTrail.placeTrail(serverLevel, blockPos);
+    if (!(level instanceof ServerLevel serverLevel) || tryFall(serverLevel, blockPos, blockState)) {
       return;
     }
 

@@ -71,10 +71,9 @@ Logs and clear reproduction steps help a lot when tracking down bugs.
 
 ## 🧠 AI Assistance
 
-AI-assisted tools are used to improve documentation, translations, and repetitive code sections.
-This allows more time to be spent on feature development, maintenance, and long-term support. All
-technical concepts, gameplay logic, and final assets are created manually.
-See [AI ASSISTANCE](AI_ASSISTANCE.md) for full details.
+Parts of this project are created with the help of AI tools. Architecture and technical decisions
+remain my own, and all final assets are created by hand. See [AI ASSISTANCE](AI_ASSISTANCE.md) for
+details.
 
 ## ⚖️ License
 

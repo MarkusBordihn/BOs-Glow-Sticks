@@ -1,8 +1,13 @@
 package de.markusbordihn.glowsticks.gametest;
 
 import de.markusbordihn.glowsticks.Constants;
+import de.markusbordihn.glowsticks.item.GlowStickColor;
+import de.markusbordihn.glowsticks.item.GlowStickItem;
+import de.markusbordihn.glowsticks.item.ModItems;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -139,6 +144,73 @@ public class SmokeTest {
   @GameTest(template = "gametest.3x3x3")
   public void testGlowStickKeepsAgeAfterFalling(GameTestHelper helper) {
     GlowStickTests.testGlowStickKeepsAgeAfterFalling(helper);
+  }
+
+  @GameTest(template = "gametest.3x3x3")
+  public void testControlledGlowStickReleasedAfterFalling(GameTestHelper helper) {
+    GlowStickTests.testControlledGlowStickReleasedAfterFalling(helper);
+  }
+
+  @GameTest(template = "gametest.3x3x3")
+  public void testUsedGlowStickStacksWithUnusedOne(GameTestHelper helper) {
+    GlowStickTests.testUsedGlowStickStacksWithUnusedOne(helper);
+  }
+
+  @GameTest(template = "gametest.3x3x3")
+  public void testThrownGlowStickKeepsTorch(GameTestHelper helper) {
+    GlowStickTests.testThrownGlowStickKeepsTorch(helper);
+  }
+
+  @GameTest(template = "gametest.3x3x3")
+  public void testThrownGlowStickRespectsAdventureMode(GameTestHelper helper) {
+    GlowStickTests.testThrownGlowStickRespectsAdventureMode(helper);
+  }
+
+  @GameTest(template = "gametest.3x3x3")
+  public void testThrownGlowStickKeepsFacingAfterReload(GameTestHelper helper) {
+    GlowStickTests.testThrownGlowStickKeepsFacingAfterReload(helper);
+  }
+
+  @GameTest(template = "gametest.3x3x3")
+  public void testFallingLightTrailSkipsFlowingWater(GameTestHelper helper) {
+    GlowStickTests.testFallingLightTrailSkipsFlowingWater(helper);
+  }
+
+  @GameTest(template = "gametest.3x3x3")
+  public void testLegacyGlowStickTagsAreRemoved(GameTestHelper helper) {
+    GlowStickTests.testLegacyGlowStickTagsAreRemoved(helper);
+  }
+
+  @GameTest(template = "gametest.3x3x3")
+  public void testLightBlockCanBeBuiltInto(GameTestHelper helper) {
+    GlowStickTests.testLightBlockCanBeBuiltInto(helper);
+  }
+
+  @GameTest(template = "gametest.3x3x3")
+  public void testCreativeGlowStickReplacesGrass(GameTestHelper helper) {
+    GlowStickTests.testCreativeGlowStickReplacesGrass(helper);
+  }
+
+  @GameTest(template = "gametest.3x3x3")
+  public void testCreativeGlowStickVariantChangeIsFree(GameTestHelper helper) {
+    GlowStickTests.testCreativeGlowStickVariantChangeIsFree(helper);
+  }
+
+  @GameTest(template = "gametest.3x3x3")
+  public void testFlowingLavaIsDetected(GameTestHelper helper) {
+    GlowStickTests.testFlowingLavaIsDetected(helper);
+  }
+
+  @GameTest(template = "gametest.3x3x3")
+  public void testCrackingGlowStickKeepsHandSteady(GameTestHelper helper) {
+    Item glowStickItem = ModItems.getGlowStickItem(GlowStickColor.WHITE).get();
+    ItemStack crackingStack = new ItemStack(glowStickItem);
+    GlowStickItem.setStep(crackingStack, 1);
+    GameTestHelpers.assertTrue(
+        helper,
+        "Cracking a glow stick replays the equip animation on every step!",
+        !glowStickItem.shouldCauseReequipAnimation(
+            new ItemStack(glowStickItem), crackingStack, false));
   }
 
   @GameTest(template = "gametest.3x3x3")
