@@ -31,6 +31,7 @@ public class GlowSticksConfig extends Config {
       
         This file contains the configuration for the Glow Sticks mod.
         You can enable or disable features and adjust settings as needed.
+        Changes take effect after restarting the game.
       
         Glow Stick Lifetime:
         - glowStickLifetimeSeconds: How long a placed glow stick lasts before it despawns, in seconds.
@@ -45,7 +46,6 @@ public class GlowSticksConfig extends Config {
         - allowGlowStickBlockPlacement: Whether glow sticks can be placed as a block by right-clicking.
         - allowGlowStickPickup: Whether placed glow sticks can be picked up again by sneak right-clicking.
         - enableCreativeGlowStickRecipe: Whether permanent glow sticks can be crafted in survival.
-          Requires a world restart or /reload to take effect.
       
         Particle Effects (Client Side Only):
         - spawnRandomParticles: Enable or disable random glow particles from placed glow sticks.

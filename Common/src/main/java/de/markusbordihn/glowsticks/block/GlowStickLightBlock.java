@@ -34,11 +34,15 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class GlowStickLightBlock extends Block {
 
-  protected static final VoxelShape SHAPE_AABB = Block.box(7.5D, 7.5D, 7.5D, 8.5D, 8.5D, 8.5D);
+  protected static final VoxelShape SHAPE = Block.box(7.5, 7.5, 7.5, 8.5, 8.5, 8.5);
   private static final int LIFETIME_TICKS = 12;
 
   public GlowStickLightBlock(Properties properties) {
     super(properties);
+  }
+
+  public static boolean isWaterSource(BlockState blockState) {
+    return blockState.is(Blocks.WATER) && blockState.getFluidState().isSource();
   }
 
   public void scheduleTick(final Level level, final BlockPos blockPos) {
@@ -58,7 +62,7 @@ public class GlowStickLightBlock extends Block {
     BlockGetter blockGetter,
     BlockPos blockPos,
     CollisionContext collisionContext) {
-    return SHAPE_AABB;
+    return SHAPE;
   }
 
   @Override
