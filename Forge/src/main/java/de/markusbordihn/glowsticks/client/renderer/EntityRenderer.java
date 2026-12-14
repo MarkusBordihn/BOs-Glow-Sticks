@@ -23,33 +23,37 @@ import de.markusbordihn.glowsticks.Constants;
 import de.markusbordihn.glowsticks.entity.ModEntity;
 import de.markusbordihn.glowsticks.entity.projectile.GlowStickProjectile;
 import de.markusbordihn.glowsticks.item.GlowStickColor;
+import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.world.entity.EntityType;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.eventbus.api.bus.BusGroup;
+import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.RegistryObject;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-@Mod.EventBusSubscriber(bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public class EntityRenderer {
 
   public static final Logger log = LogManager.getLogger(Constants.LOG_NAME);
 
+  private static final DeferredRegister<EntityRendererProvider<?>> ENTITY_RENDERERS =
+    DeferredRegister.create(ClientRegistries.ENTITY_RENDERER, Constants.MOD_ID);
+
   protected EntityRenderer() {
   }
 
-  @SubscribeEvent
-  public static void registerRenderers(final EntityRenderersEvent.RegisterRenderers event) {
+  public static void registerRenderers(BusGroup modBusGroup) {
     log.info("{} Entity Renderer ...", Constants.LOG_REGISTER_PREFIX);
 
+    EntityRendererProvider<GlowStickProjectile> glowStickRenderer =
+      GlowStickProjectileRenderer::new;
     for (GlowStickColor glowStickColor : GlowStickColor.values()) {
       RegistryObject<EntityType<GlowStickProjectile>> glowStickEntity =
         ModEntity.getGlowStickEntity(glowStickColor);
       if (glowStickEntity != null) {
-        event.registerEntityRenderer(glowStickEntity.get(), GlowStickProjectileRenderer::new);
+        ENTITY_RENDERERS.register(glowStickEntity.getId().getPath(), () -> glowStickRenderer);
       }
     }
+    ENTITY_RENDERERS.register(modBusGroup);
   }
 }

@@ -23,7 +23,7 @@ import de.markusbordihn.glowsticks.Constants;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
@@ -32,7 +32,7 @@ public class GlowStickBlockProperties {
   public static BlockBehaviour.Properties createGlowStickBlockProperties(String blockId) {
     return BlockBehaviour.Properties.of()
       .mapColor(MapColor.NONE)
-      .sound(SoundType.SCAFFOLDING)
+      .sound(BlockSoundSets.SCAFFOLDING)
       .noOcclusion()
       .lightLevel(GlowStickBlock::getLightLevel)
       .randomTicks()
@@ -44,7 +44,7 @@ public class GlowStickBlockProperties {
   public static BlockBehaviour.Properties createCreativeGlowStickBlockProperties(String blockId) {
     return BlockBehaviour.Properties.of()
       .mapColor(MapColor.NONE)
-      .sound(SoundType.SCAFFOLDING)
+      .sound(BlockSoundSets.SCAFFOLDING)
       .noOcclusion()
       .lightLevel(CreativeGlowStickBlock::getLightLevel)
       .setId(
@@ -56,6 +56,7 @@ public class GlowStickBlockProperties {
     return BlockBehaviour.Properties.of()
       .mapColor(MapColor.NONE)
       .noCollision()
+      .replaceable()
       .lightLevel(blockState -> 15)
       .randomTicks()
       .setId(

@@ -22,18 +22,20 @@ package de.markusbordihn.glowsticks.client.renderer.item.properties;
 import de.markusbordihn.glowsticks.Constants;
 import de.markusbordihn.glowsticks.client.renderer.item.properties.conditional.GlowStickActivated;
 import de.markusbordihn.glowsticks.client.renderer.item.properties.numeric.GlowStickStep;
-import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperties;
-import net.minecraft.client.renderer.item.properties.numeric.RangeSelectItemModelProperties;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
 
 public class ModItemProperties {
 
   public static void registerItemProperties() {
-    ConditionalItemModelProperties.ID_MAPPER.put(
+    Registry.register(
+      BuiltInClientRegistries.CONDITIONAL_ITEM_MODEL_PROPERTY_TYPE,
       Identifier.fromNamespaceAndPath(Constants.MOD_ID, "activated"),
       GlowStickActivated.MAP_CODEC);
 
-    RangeSelectItemModelProperties.ID_MAPPER.put(
+    Registry.register(
+      BuiltInClientRegistries.RANGE_SELECT_ITEM_MODEL_PROPERTY_TYPE,
       Identifier.fromNamespaceAndPath(Constants.MOD_ID, "step"), GlowStickStep.MAP_CODEC);
   }
 }

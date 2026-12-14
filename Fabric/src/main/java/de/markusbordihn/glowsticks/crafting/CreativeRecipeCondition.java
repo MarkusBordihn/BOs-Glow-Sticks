@@ -25,8 +25,8 @@ import de.markusbordihn.glowsticks.config.GlowSticksConfig;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditionType;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditions;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.resources.Identifier;
-import net.minecraft.resources.RegistryOps;
 
 public record CreativeRecipeCondition() implements ResourceCondition {
 
@@ -47,7 +47,7 @@ public record CreativeRecipeCondition() implements ResourceCondition {
   }
 
   @Override
-  public boolean test(RegistryOps.RegistryInfoLookup registryInfoLookup) {
+  public boolean test(HolderGetter.Provider holderGetterProvider) {
     return GlowSticksConfig.enableCreativeGlowStickRecipe;
   }
 }

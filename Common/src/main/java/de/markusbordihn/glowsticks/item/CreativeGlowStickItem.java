@@ -79,7 +79,8 @@ public class CreativeGlowStickItem extends Item {
         level, clickedPos, clickedState, existingCreative, player, itemStack);
     }
 
-    BlockPos placementPos = context.getClickedPos().relative(context.getClickedFace());
+    BlockPlaceContext blockPlaceContext = new BlockPlaceContext(context);
+    BlockPos placementPos = blockPlaceContext.getClickedPos();
     BlockState targetState = level.getBlockState(placementPos);
     if (targetState.getBlock() instanceof GlowStickBlock) {
       return this.replaceGlowStickBlock(level, placementPos, targetState, player, itemStack);
@@ -90,21 +91,17 @@ public class CreativeGlowStickItem extends Item {
         level, placementPos, targetState, existingCreative, player, itemStack);
     }
 
-    if (!targetState.isAir() && !targetState.canBeReplaced()) {
+    if (!blockPlaceContext.canPlace()) {
       return InteractionResult.FAIL;
     }
 
-    return this.attemptBlockPlacement(level, placementPos, context, player, itemStack);
+    return this.attemptBlockPlacement(level, blockPlaceContext, player, itemStack);
   }
 
   private InteractionResult attemptBlockPlacement(
-    Level level, BlockPos placementPos, UseOnContext context, Player player, ItemStack itemStack) {
-    Block glowStickBlock = this.blockSupplier.get();
-    if (glowStickBlock == null) {
-      return InteractionResult.FAIL;
-    }
-
-    BlockState proposedState = glowStickBlock.getStateForPlacement(new BlockPlaceContext(context));
+    Level level, BlockPlaceContext blockPlaceContext, Player player, ItemStack itemStack) {
+    BlockPos placementPos = blockPlaceContext.getClickedPos();
+    BlockState proposedState = this.blockSupplier.get().getStateForPlacement(blockPlaceContext);
     if (proposedState == null || !proposedState.canSurvive(level, placementPos)) {
       return InteractionResult.FAIL;
     }
@@ -133,8 +130,10 @@ public class CreativeGlowStickItem extends Item {
     }
 
     if (newCreative.getGlowStickColor() == existingBlock.getGlowStickColor()) {
-      this.replaceWithNextVariant(level, placementPos, existingState);
-      this.consumeItemInSurvival(player, itemStack);
+      level.setBlockAndUpdate(
+        placementPos,
+        BlockStateManager.setVariant(
+          existingState, BlockStateManager.getNextVariant(existingState)));
       return InteractionResult.CONSUME;
     }
 
@@ -147,13 +146,9 @@ public class CreativeGlowStickItem extends Item {
     BlockState existingState,
     Player player,
     ItemStack itemStack) {
-    Block blockToPlace = this.blockSupplier.get();
-    if (blockToPlace == null) {
-      return InteractionResult.FAIL;
-    }
-
     BlockState proposedState =
-      blockToPlace
+      this.blockSupplier
+        .get()
         .defaultBlockState()
         .setValue(GlowStickBlock.FACING, existingState.getValue(GlowStickBlock.FACING));
 
@@ -180,12 +175,6 @@ public class CreativeGlowStickItem extends Item {
     this.consumeItemInSurvival(player, itemStack);
 
     return InteractionResult.CONSUME;
-  }
-
-  private void replaceWithNextVariant(Level level, BlockPos position, BlockState existingState) {
-    level.setBlockAndUpdate(
-      position,
-      BlockStateManager.setVariant(existingState, BlockStateManager.getNextVariant(existingState)));
   }
 
   private void consumeItemInSurvival(Player player, ItemStack itemStack) {

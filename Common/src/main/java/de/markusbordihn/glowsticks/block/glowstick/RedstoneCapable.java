@@ -28,7 +28,6 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -42,7 +41,7 @@ public class RedstoneCapable {
   public static final int MAX_LEVEL = CONTROLLED_LEVEL_OFFSET + MAX_SIGNAL;
 
   public static int encodeControlState(boolean isControlled, int signal) {
-    return isControlled ? Mth.clamp(signal, 0, MAX_SIGNAL) + 1 : UNCONTROLLED;
+    return isControlled ? Math.clamp(signal, 0, MAX_SIGNAL) + 1 : UNCONTROLLED;
   }
 
   public static int getControlValue(BlockState blockState) {
@@ -96,13 +95,13 @@ public class RedstoneCapable {
       || blockState.getBlock() instanceof CreativeGlowStickBlock;
   }
 
-  public static boolean hasRedstoneCapableNeighbor(Level level, BlockPos blockPos) {
+  private static boolean hasSignalSourceNeighbor(Level level, BlockPos blockPos) {
     for (Direction direction : Direction.values()) {
       if (level.getBlockState(blockPos.relative(direction)).isSignalSource()) {
         return true;
       }
     }
-    return level.getBestNeighborSignal(blockPos) > 0;
+    return false;
   }
 
   public static void recomputeChain(Level level, BlockPos originPos) {
@@ -114,10 +113,11 @@ public class RedstoneCapable {
     boolean isControlled = false;
     int chainPower = 0;
     for (BlockPos chainPos : chainPositions) {
-      if (hasRedstoneCapableNeighbor(level, chainPos)) {
+      int signal = level.getBestNeighborSignal(chainPos);
+      if (!isControlled && (signal > 0 || hasSignalSourceNeighbor(level, chainPos))) {
         isControlled = true;
       }
-      chainPower = Math.max(chainPower, level.getBestNeighborSignal(chainPos));
+      chainPower = Math.max(chainPower, signal);
     }
 
     for (BlockPos chainPos : chainPositions) {
@@ -170,9 +170,9 @@ public class RedstoneCapable {
 
   public static BlockState getInitialPlacementState(
     BlockState defaultState, Level level, BlockPos blockPos) {
+    int signal = level.getBestNeighborSignal(blockPos);
     return withControlValue(
       defaultState,
-      encodeControlState(
-        hasRedstoneCapableNeighbor(level, blockPos), level.getBestNeighborSignal(blockPos)));
+      encodeControlState(signal > 0 || hasSignalSourceNeighbor(level, blockPos), signal));
   }
 }

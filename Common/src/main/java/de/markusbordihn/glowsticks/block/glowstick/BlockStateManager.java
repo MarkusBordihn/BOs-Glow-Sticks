@@ -25,7 +25,6 @@ import de.markusbordihn.glowsticks.config.GlowSticksConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -66,7 +65,7 @@ public class BlockStateManager {
       return blockState;
     }
 
-    return blockState.setValue(GlowStickBlock.LEVEL, Mth.clamp(age, 0, MAX_AGE));
+    return blockState.setValue(GlowStickBlock.LEVEL, Math.clamp(age, 0, MAX_AGE));
   }
 
   public static int getVariant(BlockState blockState) {
@@ -75,7 +74,7 @@ public class BlockStateManager {
 
   public static BlockState setVariant(BlockState blockState, int variant) {
     return blockState.setValue(
-      CreativeGlowStickBlock.VARIANT, Mth.clamp(variant, MIN_VARIANT, MAX_VARIANT));
+      CreativeGlowStickBlock.VARIANT, Math.clamp(variant, MIN_VARIANT, MAX_VARIANT));
   }
 
   public static int getNextVariant(BlockState blockState) {
@@ -130,7 +129,7 @@ public class BlockStateManager {
 
   public static FluidState getFluidState(BlockState blockState) {
     return blockState.getValue(GlowStickBlock.WATERLOGGED)
-      ? Fluids.WATER.getSource(false)
+      ? Fluids.WATER.getSource()
       : Fluids.EMPTY.defaultFluidState();
   }
 
@@ -170,7 +169,7 @@ public class BlockStateManager {
       return RedstoneCapable.getPower(blockState);
     }
 
-    return Mth.clamp(MAX_AGE - blockState.getValue(GlowStickBlock.LEVEL), 1, MAX_AGE);
+    return Math.clamp(MAX_AGE - blockState.getValue(GlowStickBlock.LEVEL), 1, MAX_AGE);
   }
 
   public static int calculateCreativeLightLevel(BlockState blockState) {

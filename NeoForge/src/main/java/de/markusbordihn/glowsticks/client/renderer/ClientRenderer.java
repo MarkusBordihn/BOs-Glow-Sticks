@@ -28,9 +28,10 @@ import java.util.List;
 import net.minecraft.client.color.block.BlockTintSources;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Block;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import org.apache.logging.log4j.LogManager;
@@ -39,6 +40,9 @@ import org.apache.logging.log4j.Logger;
 public class ClientRenderer {
 
   public static final Logger log = LogManager.getLogger(Constants.LOG_NAME);
+
+  private static final DependentDeferredRegister.EntityRenderers ENTITY_RENDERERS =
+    DependentDeferredRegister.createEntityRenderers(Constants.MOD_ID);
 
   protected ClientRenderer() {
   }
@@ -61,15 +65,16 @@ public class ClientRenderer {
     }
   }
 
-  public static void registerRenderers(final EntityRenderersEvent.RegisterRenderers event) {
+  public static void registerRenderers(IEventBus modEventBus) {
     log.info("{} Client Renderer ...", Constants.LOG_REGISTER_PREFIX);
 
     for (GlowStickColor glowStickColor : GlowStickColor.values()) {
       DeferredHolder<EntityType<?>, EntityType<GlowStickProjectile>> glowStickEntity =
         ModEntity.getGlowStickEntity(glowStickColor);
       if (glowStickEntity != null) {
-        event.registerEntityRenderer(glowStickEntity.get(), GlowStickProjectileRenderer::new);
+        ENTITY_RENDERERS.registerRenderer(glowStickEntity, GlowStickProjectileRenderer::new);
       }
     }
+    ENTITY_RENDERERS.register(modEventBus);
   }
 }

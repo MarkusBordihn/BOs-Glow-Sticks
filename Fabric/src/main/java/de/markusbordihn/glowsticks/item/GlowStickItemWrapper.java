@@ -22,7 +22,10 @@ package de.markusbordihn.glowsticks.item;
 import de.markusbordihn.glowsticks.block.ModBlocks;
 import de.markusbordihn.glowsticks.entity.ModEntity;
 import de.markusbordihn.glowsticks.entity.projectile.GlowStickProjectile;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 public class GlowStickItemWrapper extends GlowStickItem {
@@ -42,5 +45,11 @@ public class GlowStickItemWrapper extends GlowStickItem {
       () -> ModItems.getGlowStickItem(this.getGlowStickColor()),
       () -> ModBlocks.GLOW_STICK_LIGHT,
       () -> ModBlocks.GLOW_STICK_LIGHT_WATER);
+  }
+
+  @Override
+  public boolean allowComponentsUpdateAnimation(
+    Player player, InteractionHand hand, ItemStack oldStack, ItemStack newStack) {
+    return false;
   }
 }

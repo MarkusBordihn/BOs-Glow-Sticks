@@ -25,7 +25,6 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.LiquidBlockContainer;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 
@@ -41,7 +40,7 @@ public class GlowStickLightWaterBlock extends GlowStickLightBlock implements Liq
     BlockGetter blockGetter,
     BlockPos blockPos,
     BlockState blockState,
-    Fluid fluid) {
+    FluidState fluidState) {
     return false;
   }
 
@@ -56,7 +55,7 @@ public class GlowStickLightWaterBlock extends GlowStickLightBlock implements Liq
 
   @Override
   public FluidState getFluidState(BlockState blockState) {
-    return Fluids.WATER.getSource(false);
+    return Fluids.WATER.getSource();
   }
 
   @Override

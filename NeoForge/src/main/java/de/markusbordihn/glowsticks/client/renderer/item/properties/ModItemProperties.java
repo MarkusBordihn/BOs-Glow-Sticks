@@ -22,18 +22,26 @@ package de.markusbordihn.glowsticks.client.renderer.item.properties;
 import de.markusbordihn.glowsticks.Constants;
 import de.markusbordihn.glowsticks.client.renderer.item.properties.conditional.GlowStickActivated;
 import de.markusbordihn.glowsticks.client.renderer.item.properties.numeric.GlowStickStep;
-import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperties;
-import net.minecraft.client.renderer.item.properties.numeric.RangeSelectItemModelProperties;
-import net.minecraft.resources.Identifier;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperty;
+import net.minecraft.client.renderer.item.properties.numeric.RangeSelectItemModelProperty;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 public class ModItemProperties {
 
-  public static void registerItemProperties() {
-    ConditionalItemModelProperties.ID_MAPPER.put(
-      Identifier.fromNamespaceAndPath(Constants.MOD_ID, "activated"),
-      GlowStickActivated.MAP_CODEC);
+  private static final DeferredRegister<MapCodec<? extends ConditionalItemModelProperty>>
+    CONDITIONAL_PROPERTIES =
+      DeferredRegister.create(ClientRegistries.CONDITIONAL_ITEM_MODEL_PROPERTY_TYPE, Constants.MOD_ID);
+  private static final DeferredRegister<MapCodec<? extends RangeSelectItemModelProperty>>
+    RANGE_SELECT_PROPERTIES =
+      DeferredRegister.create(ClientRegistries.RANGE_SELECT_ITEM_MODEL_PROPERTY_TYPE, Constants.MOD_ID);
 
-    RangeSelectItemModelProperties.ID_MAPPER.put(
-      Identifier.fromNamespaceAndPath(Constants.MOD_ID, "step"), GlowStickStep.MAP_CODEC);
+  public static void registerItemProperties(IEventBus modEventBus) {
+    CONDITIONAL_PROPERTIES.register("activated", () -> GlowStickActivated.MAP_CODEC);
+    RANGE_SELECT_PROPERTIES.register("step", () -> GlowStickStep.MAP_CODEC);
+    CONDITIONAL_PROPERTIES.register(modEventBus);
+    RANGE_SELECT_PROPERTIES.register(modEventBus);
   }
 }

@@ -22,13 +22,17 @@ package de.markusbordihn.glowsticks.client.renderer;
 import de.markusbordihn.glowsticks.Constants;
 import de.markusbordihn.glowsticks.block.ModBlocks;
 import de.markusbordihn.glowsticks.entity.ModEntity;
+import de.markusbordihn.glowsticks.entity.projectile.GlowStickProjectile;
 import de.markusbordihn.glowsticks.item.GlowStickColor;
 import java.util.List;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockColorRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.color.block.BlockTintSources;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -47,9 +51,13 @@ public class ClientRenderer {
   public static void registerRenderers() {
     log.info("{} Client Renderer ...", Constants.LOG_REGISTER_PREFIX);
 
+    EntityRendererProvider<GlowStickProjectile> glowStickRenderer =
+      GlowStickProjectileRenderer::new;
     for (GlowStickColor glowStickColor : GlowStickColor.values()) {
-      EntityRendererRegistry.register(
-        ModEntity.getGlowStickEntity(glowStickColor), GlowStickProjectileRenderer::new);
+      Registry.register(
+        BuiltInClientRegistries.ENTITY_RENDERER,
+        BuiltInRegistries.ENTITY_TYPE.getKey(ModEntity.getGlowStickEntity(glowStickColor)),
+        glowStickRenderer);
     }
   }
 

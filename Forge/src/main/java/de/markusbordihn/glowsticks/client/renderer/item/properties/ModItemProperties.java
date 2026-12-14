@@ -22,36 +22,26 @@ package de.markusbordihn.glowsticks.client.renderer.item.properties;
 import de.markusbordihn.glowsticks.Constants;
 import de.markusbordihn.glowsticks.client.renderer.item.properties.conditional.GlowStickActivated;
 import de.markusbordihn.glowsticks.client.renderer.item.properties.numeric.GlowStickStep;
-import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperties;
-import net.minecraft.client.renderer.item.properties.numeric.RangeSelectItemModelProperties;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.ExtraCodecs;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperty;
+import net.minecraft.client.renderer.item.properties.numeric.RangeSelectItemModelProperty;
+import net.minecraftforge.eventbus.api.bus.BusGroup;
+import net.minecraftforge.registries.DeferredRegister;
 
 public class ModItemProperties {
 
-  private static final Logger log = LogManager.getLogger(Constants.LOG_NAME);
-  private static final String ID_MAPPER_FIELD = "ID_MAPPER";
+  private static final DeferredRegister<MapCodec<? extends ConditionalItemModelProperty>>
+    CONDITIONAL_PROPERTIES =
+      DeferredRegister.create(ClientRegistries.CONDITIONAL_ITEM_MODEL_PROPERTY_TYPE, Constants.MOD_ID);
+  private static final DeferredRegister<MapCodec<? extends RangeSelectItemModelProperty>>
+    RANGE_SELECT_PROPERTIES =
+      DeferredRegister.create(ClientRegistries.RANGE_SELECT_ITEM_MODEL_PROPERTY_TYPE, Constants.MOD_ID);
 
-  @SuppressWarnings("unchecked")
-  public static void registerItemProperties() {
-    try {
-      getIdMapper(ConditionalItemModelProperties.class).put(
-        Identifier.fromNamespaceAndPath(Constants.MOD_ID, "activated"),
-        GlowStickActivated.MAP_CODEC);
-
-      getIdMapper(RangeSelectItemModelProperties.class).put(
-        Identifier.fromNamespaceAndPath(Constants.MOD_ID, "step"), GlowStickStep.MAP_CODEC);
-    } catch (ReflectiveOperationException e) {
-      log.error("Failed to register item model properties via reflection: {}", e.getMessage());
-    }
-  }
-
-  @SuppressWarnings("unchecked")
-  private static <T> ExtraCodecs.LateBoundIdMapper<Identifier, T> getIdMapper(
-    Class<?> itemPropertiesClass) throws ReflectiveOperationException {
-    return (ExtraCodecs.LateBoundIdMapper<Identifier, T>)
-      itemPropertiesClass.getField(ID_MAPPER_FIELD).get(null);
+  public static void registerItemProperties(BusGroup modBusGroup) {
+    CONDITIONAL_PROPERTIES.register("activated", () -> GlowStickActivated.MAP_CODEC);
+    RANGE_SELECT_PROPERTIES.register("step", () -> GlowStickStep.MAP_CODEC);
+    CONDITIONAL_PROPERTIES.register(modBusGroup);
+    RANGE_SELECT_PROPERTIES.register(modBusGroup);
   }
 }

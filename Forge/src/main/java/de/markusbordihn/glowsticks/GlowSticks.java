@@ -1,6 +1,7 @@
 package de.markusbordihn.glowsticks;
 
 import de.markusbordihn.glowsticks.block.ModBlocks;
+import de.markusbordihn.glowsticks.client.renderer.EntityRenderer;
 import de.markusbordihn.glowsticks.client.renderer.item.properties.ModItemProperties;
 import de.markusbordihn.glowsticks.component.ModDataComponents;
 import de.markusbordihn.glowsticks.config.Config;
@@ -58,7 +59,8 @@ public class GlowSticks {
     ModGameTests.register(modBusGroup);
 
     if (FMLEnvironment.dist.isClient()) {
-      ModItemProperties.registerItemProperties();
+      EntityRenderer.registerRenderers(modBusGroup);
+      ModItemProperties.registerItemProperties(modBusGroup);
     }
   }
 }

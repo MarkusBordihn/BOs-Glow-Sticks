@@ -26,7 +26,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Properties;
-import java.util.Set;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -40,18 +39,15 @@ public class Config {
     Paths.get("").toAbsolutePath().resolve("config").resolve(Constants.MOD_ID);
 
   public static void register() {
-    // Validate game folder path.
     if (Constants.CONFIG_DIR != null) {
       configPath = Constants.CONFIG_DIR.resolve(Constants.MOD_ID);
       log.info("{} Updated configuration path to {}", LOG_PREFIX, configPath);
     }
 
-    // Validate configuration folder
     if (!configPath.toFile().exists()) {
       log.info("{} Creating configuration folder {}", LOG_PREFIX, getConfigDirectory());
     }
 
-    // Simple reload protection
     if (isLoaded) {
       log.error("{} Configuration is already loaded", LOG_PREFIX);
       log.warn("Check if configuration is loaded multiple times!");
@@ -59,7 +55,6 @@ public class Config {
     }
     isLoaded = true;
 
-    // Register configuration files
     GlowSticksConfig.registerConfig();
   }
 
@@ -154,11 +149,6 @@ public class Config {
     return parseConfigRangedValue(properties, key, defaultValue, minValue, null);
   }
 
-  protected static int parseConfigMaxValue(
-    final Properties properties, final String key, final int defaultValue, final int maxValue) {
-    return parseConfigRangedValue(properties, key, defaultValue, null, maxValue);
-  }
-
   protected static int parseConfigRangedValue(
     final Properties properties,
     final String key,
@@ -192,20 +182,6 @@ public class Config {
       }
     }
     properties.setProperty(key, Boolean.toString(defaultValue));
-    return defaultValue;
-  }
-
-  protected static Set<String> parseConfigValue(
-    final Properties properties, final String key, final Set<String> defaultValue) {
-    if (properties.containsKey(key)) {
-      try {
-        String value = properties.getProperty(key).trim();
-        return value.isEmpty() ? Set.of() : Set.of(value.split(","));
-      } catch (Exception e) {
-        log.error("{} Failed to parse Set[String] for key {}: {}", LOG_PREFIX, key, e);
-      }
-    }
-    properties.setProperty(key, String.join(",", defaultValue));
     return defaultValue;
   }
 }

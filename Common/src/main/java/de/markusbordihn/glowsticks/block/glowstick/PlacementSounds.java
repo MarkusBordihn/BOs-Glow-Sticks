@@ -19,7 +19,9 @@
 
 package de.markusbordihn.glowsticks.block.glowstick;
 
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -28,6 +30,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.sounds.BlockSoundCollection;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class PlacementSounds {
@@ -40,23 +43,33 @@ public class PlacementSounds {
     Block surfaceBlock = surfaceState.getBlock();
     float pitch = 1.0F + (random.nextFloat() - 0.5F) * PITCH_VARIATION_FACTOR;
 
-    SoundEvent soundEvent = determinePlacementSound(surfaceBlock, surfaceState);
-    level.playSound(null, position, soundEvent, SoundSource.BLOCKS, PLACEMENT_SOUND_VOLUME, pitch);
+    determineSurfaceSounds(surfaceBlock, surfaceState)
+        .placeSound()
+        .ifPresent(
+            placeSound ->
+                level.playSound(
+                    null,
+                    position,
+                    placeSound.value(),
+                    SoundSource.BLOCKS,
+                    PLACEMENT_SOUND_VOLUME,
+                    pitch));
   }
 
-  private static SoundEvent determinePlacementSound(Block surfaceBlock, BlockState surfaceState) {
+  private static BlockSoundCollection<Optional<Holder<SoundEvent>>> determineSurfaceSounds(
+      Block surfaceBlock, BlockState surfaceState) {
     if (isStoneLikeSurface(surfaceBlock, surfaceState)) {
-      return SoundEvents.STONE_PLACE;
+      return SoundEvents.STONE;
     } else if (isDirtLikeSurface(surfaceBlock, surfaceState)) {
-      return SoundEvents.GRAVEL_PLACE;
+      return SoundEvents.GRAVEL;
     } else if (surfaceState.is(BlockTags.LOGS) || surfaceState.is(BlockTags.PLANKS)) {
-      return SoundEvents.WOOD_PLACE;
+      return SoundEvents.WOOD;
     } else if (isSandLikeSurface(surfaceBlock)) {
-      return SoundEvents.SAND_PLACE;
+      return SoundEvents.SAND;
     } else if (surfaceState.is(BlockTags.LEAVES)) {
-      return SoundEvents.GRASS_PLACE;
+      return SoundEvents.GRASS;
     } else {
-      return SoundEvents.STONE_PLACE;
+      return SoundEvents.STONE;
     }
   }
 
