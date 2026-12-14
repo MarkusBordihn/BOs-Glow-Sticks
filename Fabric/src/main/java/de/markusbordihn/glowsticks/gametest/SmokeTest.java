@@ -1,9 +1,16 @@
 package de.markusbordihn.glowsticks.gametest;
 
 import de.markusbordihn.glowsticks.Constants;
+import de.markusbordihn.glowsticks.item.GlowStickColor;
+import de.markusbordihn.glowsticks.item.GlowStickItem;
+import de.markusbordihn.glowsticks.item.ModItems;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 
 @SuppressWarnings("unused")
 public class SmokeTest {
@@ -156,6 +163,76 @@ public class SmokeTest {
   @GameTest(structure = STRUCTURE, maxTicks = MAX_TICKS)
   public void testGlowStickKeepsAgeAfterFalling(GameTestHelper helper) {
     GlowStickTests.testGlowStickKeepsAgeAfterFalling(helper);
+  }
+
+  @GameTest(structure = STRUCTURE, maxTicks = MAX_TICKS)
+  public void testControlledGlowStickReleasedAfterFalling(GameTestHelper helper) {
+    GlowStickTests.testControlledGlowStickReleasedAfterFalling(helper);
+  }
+
+  @GameTest(structure = STRUCTURE, maxTicks = MAX_TICKS)
+  public void testUsedGlowStickStacksWithUnusedOne(GameTestHelper helper) {
+    GlowStickTests.testUsedGlowStickStacksWithUnusedOne(helper);
+  }
+
+  @GameTest(structure = STRUCTURE, maxTicks = MAX_TICKS)
+  public void testThrownGlowStickKeepsTorch(GameTestHelper helper) {
+    GlowStickTests.testThrownGlowStickKeepsTorch(helper);
+  }
+
+  @GameTest(structure = STRUCTURE, maxTicks = MAX_TICKS)
+  public void testThrownGlowStickRespectsAdventureMode(GameTestHelper helper) {
+    GlowStickTests.testThrownGlowStickRespectsAdventureMode(helper);
+  }
+
+  @GameTest(structure = STRUCTURE, maxTicks = MAX_TICKS)
+  public void testThrownGlowStickKeepsFacingAfterReload(GameTestHelper helper) {
+    GlowStickTests.testThrownGlowStickKeepsFacingAfterReload(helper);
+  }
+
+  @GameTest(structure = STRUCTURE, maxTicks = MAX_TICKS)
+  public void testFallingLightTrailSkipsFlowingWater(GameTestHelper helper) {
+    GlowStickTests.testFallingLightTrailSkipsFlowingWater(helper);
+  }
+
+  @GameTest(structure = STRUCTURE, maxTicks = MAX_TICKS)
+  public void testFlowingLavaIsDetected(GameTestHelper helper) {
+    GlowStickTests.testFlowingLavaIsDetected(helper);
+  }
+
+  @GameTest(structure = STRUCTURE, maxTicks = MAX_TICKS)
+  public void testLegacyGlowStickTagsAreRemoved(GameTestHelper helper) {
+    GlowStickTests.testLegacyGlowStickTagsAreRemoved(helper);
+  }
+
+  @GameTest(structure = STRUCTURE, maxTicks = MAX_TICKS)
+  public void testLightBlockCanBeBuiltInto(GameTestHelper helper) {
+    GlowStickTests.testLightBlockCanBeBuiltInto(helper);
+  }
+
+  @GameTest(structure = STRUCTURE, maxTicks = MAX_TICKS)
+  public void testCreativeGlowStickReplacesGrass(GameTestHelper helper) {
+    GlowStickTests.testCreativeGlowStickReplacesGrass(helper);
+  }
+
+  @GameTest(structure = STRUCTURE, maxTicks = MAX_TICKS)
+  public void testCreativeGlowStickVariantChangeIsFree(GameTestHelper helper) {
+    GlowStickTests.testCreativeGlowStickVariantChangeIsFree(helper);
+  }
+
+  @GameTest(structure = STRUCTURE, maxTicks = MAX_TICKS)
+  public void testCrackingGlowStickKeepsHandSteady(GameTestHelper helper) {
+    Item glowStickItem = ModItems.getGlowStickItem(GlowStickColor.WHITE);
+    ItemStack crackingStack = new ItemStack(glowStickItem);
+    GlowStickItem.setStep(crackingStack, 1);
+    GameTestHelpers.assertTrue(
+      helper,
+      "Cracking a glow stick replays the equip animation on every step!",
+      !glowStickItem.allowComponentsUpdateAnimation(
+        helper.makeMockPlayer(GameType.SURVIVAL),
+        InteractionHand.MAIN_HAND,
+        new ItemStack(glowStickItem),
+        crackingStack));
   }
 
   @GameTest(structure = STRUCTURE, maxTicks = MAX_TICKS)

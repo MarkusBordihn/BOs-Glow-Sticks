@@ -7,6 +7,24 @@ All notable changes to this project will be documented in this file.
 This change log includes the summarized changes.
 For the full changelog, please go to the [GitHub History][history] instead.
 
+### 7.6.0
+
+- Fixed thrown and falling glow sticks turning flowing water into water source blocks.
+- Fixed glow sticks staying redstone controlled after falling away from the redstone.
+- Fixed used glow sticks no longer stacking with unused ones.
+- Fixed the hand bobbing repeatedly while cracking a glow stick on Fabric.
+- Fixed glow sticks thrown at mobs dropping one block off at negative coordinates.
+- Fixed thrown glow sticks losing their facing when the world was reloaded mid-flight.
+- Fixed permanent glow sticks not replacing grass and similar plants when placed on them.
+- Fixed the config file claiming that `/reload` applies changes, a game restart is required.
+- Changed thrown glow sticks to drop as an item instead of replacing torches, redstone or plants.
+- Changed thrown glow sticks to respect adventure mode and spawn protection.
+- Changed switching the variant of a placed permanent glow stick to no longer use up an item.
+- Changed the short light behind thrown and falling glow sticks to no longer block building.
+- Changed the version number to match the releases for the other Minecraft versions.
+- Improved the performance of redstone controlled glow stick chains.
+- Updated the tested NeoForge version to 21.11.48, which fixes three network vulnerabilities.
+
 ### 7.5.1
 
 - Fixed #10 by preventing a crash when the creative search indexes glow stick tooltips.

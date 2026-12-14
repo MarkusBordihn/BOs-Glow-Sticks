@@ -18,6 +18,46 @@ tasks.register('fullCheck') {
   dependsOn ':Common:check', ':Fabric:check', ':Forge:check', ':NeoForge:check', 'allGameTests'
 }
 
+tasks.register('publishModrinth') {
+  group = 'publishing'
+  description = 'Publishes Forge, NeoForge and Fabric to Modrinth.'
+  dependsOn ':Forge:modrinth', ':NeoForge:modrinth', ':Fabric:modrinth'
+}
+
+tasks.register('publishDelay') {
+  description = 'Pauses between Modrinth and CurseForge uploads so logs do not interfere.'
+  mustRunAfter ':Forge:modrinth', ':NeoForge:modrinth', ':Fabric:modrinth'
+  doLast {
+    println 'Waiting 5 seconds before CurseForge upload...'
+    sleep(5000)
+  }
+}
+
+tasks.register('publishCurseForge') {
+  group = 'publishing'
+  description = 'Publishes Forge, NeoForge and Fabric to CurseForge.'
+  dependsOn ':Forge:curseforge', ':NeoForge:curseforge', ':Fabric:curseforge'
+}
+
+tasks.register('publishMods') {
+  group = 'publishing'
+  description = 'Runs fullCheck, then publishes to Modrinth and (after a 5s pause) CurseForge.'
+  dependsOn 'fullCheck', 'publishModrinth', 'publishDelay', 'publishCurseForge'
+}
+
+// Every upload task depends on fullCheck itself: mustRunAfter on the aggregate tasks would not
+// order their dependencies, so with parallel builds or --continue a jar could go out untested.
+subprojects {
+  tasks.configureEach { task ->
+    if (task.name == 'modrinth' || task.name == 'curseforge') {
+      task.dependsOn rootProject.tasks.named('fullCheck')
+    }
+    if (task.name == 'curseforge') {
+      task.mustRunAfter rootProject.tasks.named('publishDelay')
+    }
+  }
+}
+
 subprojects {
 
   apply plugin: 'java'
@@ -44,7 +84,8 @@ subprojects {
   }
 
   tasks.register('wrapper', Wrapper) {
-    gradleVersion = '9.7.1'
+    gradleVersion = '9.9.4'
+    distributionSha256Sum = 'b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b'
     distributionType = Wrapper.DistributionType.BIN
   }
 
@@ -68,72 +109,4 @@ subprojects {
       downloadJavadoc = true
     }
   }
-}
-
-// Modern Gradle 9.x compatible publish task with delays
-// Publishes to Modrinth and CurseForge with 5 second delays between uploads
-tasks.register('publish') {
-  description = 'Cleans, builds and publishes to Modrinth and CurseForge sequentially with delays'
-  group = "publishing"
-
-  dependsOn 'clean', 'build'
-
-  doLast {
-    println "============================================================"
-    println "Starting sequential publishing to Modrinth and CurseForge"
-    println "============================================================"
-
-    def isWindows = System.properties['os.name'].toLowerCase().contains('windows')
-    def gradlewCmd = isWindows ? 'gradlew.bat' : './gradlew'
-
-    // Fabric Modrinth
-    println "\n[1/4] Publishing Fabric to Modrinth..."
-    exec {
-      workingDir rootDir
-      commandLine gradlewCmd, ':Fabric:modrinth', '--no-daemon'
-    }
-
-    println "\n⏳ Waiting 5 seconds before CurseForge upload..."
-    Thread.sleep(5000)
-
-    // Fabric CurseForge
-    println "\n[2/4] Publishing Fabric to CurseForge..."
-    exec {
-      workingDir rootDir
-      commandLine gradlewCmd, ':Fabric:curseforge', '--no-daemon'
-    }
-
-    println "\n⏳ Waiting 5 seconds before next platform..."
-    Thread.sleep(5000)
-
-    // NeoForge Modrinth
-    println "\n[3/4] Publishing NeoForge to Modrinth..."
-    exec {
-      workingDir rootDir
-      commandLine gradlewCmd, ':NeoForge:modrinth', '--no-daemon'
-    }
-
-    println "\n⏳ Waiting 5 seconds before CurseForge upload..."
-    Thread.sleep(5000)
-
-    // NeoForge CurseForge
-    println "\n[4/4] Publishing NeoForge to CurseForge..."
-    exec {
-      workingDir rootDir
-      commandLine gradlewCmd, ':NeoForge:curseforge', '--no-daemon'
-    }
-
-    println "\n============================================================"
-    println "✅ All uploads completed successfully!"
-    println "============================================================"
-  }
-}
-
-// Quick publish without delays (for testing)
-tasks.register('publishFast') {
-  description = 'Publishes to Modrinth and CurseForge without delays (for testing)'
-  group = "publishing"
-
-  dependsOn 'clean', 'build'
-  finalizedBy ':Fabric:modrinth', ':Fabric:curseforge', ':NeoForge:modrinth', ':NeoForge:curseforge'
 }
