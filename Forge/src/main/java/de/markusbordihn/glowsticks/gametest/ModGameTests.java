@@ -74,6 +74,39 @@ public final class ModGameTests {
       "glow_stick_keeps_age_after_falling",
       () -> GlowStickTests::testGlowStickKeepsAgeAfterFalling);
     TEST_FUNCTIONS.register(
+      "controlled_glow_stick_released_after_falling",
+      () -> GlowStickTests::testControlledGlowStickReleasedAfterFalling);
+    TEST_FUNCTIONS.register(
+      "used_glow_stick_stacks_with_unused_one",
+      () -> GlowStickTests::testUsedGlowStickStacksWithUnusedOne);
+    TEST_FUNCTIONS.register(
+      "thrown_glow_stick_keeps_torch", () -> GlowStickTests::testThrownGlowStickKeepsTorch);
+    TEST_FUNCTIONS.register(
+      "thrown_glow_stick_respects_adventure_mode",
+      () -> GlowStickTests::testThrownGlowStickRespectsAdventureMode);
+    TEST_FUNCTIONS.register(
+      "thrown_glow_stick_keeps_facing_after_reload",
+      () -> GlowStickTests::testThrownGlowStickKeepsFacingAfterReload);
+    TEST_FUNCTIONS.register(
+      "falling_light_trail_skips_flowing_water",
+      () -> GlowStickTests::testFallingLightTrailSkipsFlowingWater);
+    TEST_FUNCTIONS.register(
+      "flowing_lava_is_detected", () -> GlowStickTests::testFlowingLavaIsDetected);
+    TEST_FUNCTIONS.register(
+      "legacy_glow_stick_tags_are_removed",
+      () -> GlowStickTests::testLegacyGlowStickTagsAreRemoved);
+    TEST_FUNCTIONS.register(
+      "light_block_can_be_built_into", () -> GlowStickTests::testLightBlockCanBeBuiltInto);
+    TEST_FUNCTIONS.register(
+      "creative_glow_stick_replaces_grass",
+      () -> GlowStickTests::testCreativeGlowStickReplacesGrass);
+    TEST_FUNCTIONS.register(
+      "creative_glow_stick_variant_change_is_free",
+      () -> GlowStickTests::testCreativeGlowStickVariantChangeIsFree);
+    TEST_FUNCTIONS.register(
+      "cracking_glow_stick_keeps_hand_steady",
+      () -> SmokeTest::testCrackingGlowStickKeepsHandSteady);
+    TEST_FUNCTIONS.register(
       "creative_recipe_follows_config", () -> GlowStickTests::testCreativeRecipeFollowsConfig);
   }
 

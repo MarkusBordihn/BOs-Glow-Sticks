@@ -263,12 +263,13 @@ public class WaypointNavigation {
         trail.startY + (trail.deltaY * progress) + (random.nextGaussian() - 0.5) * 0.06;
       double waypointZ =
         trail.startZ + (trail.deltaZ * progress) + (random.nextGaussian() - 0.5) * 0.06;
+      DustParticleOptions waypointParticle =
+        new DustParticleOptions(
+          particleColor,
+          (float) Math.min(2.0f, 0.9f + (trail.distance * 0.08f) - (progress * 0.2f)));
       for (int j = 0; j < particlesPerWaypoint; j++) {
-        float particleSize =
-          (float) Math.min(2.0f, 0.9f + (trail.distance * 0.08f) - (progress * 0.2f));
-
         clientLevel.addParticle(
-          new DustParticleOptions(particleColor, particleSize),
+          waypointParticle,
           waypointX + (random.nextGaussian() - 0.5) * 0.04,
           waypointY + (random.nextGaussian() - 0.5) * 0.04,
           waypointZ + (random.nextGaussian() - 0.5) * 0.04,
@@ -282,9 +283,10 @@ public class WaypointNavigation {
   private static void spawnTargetParticles(
     ClientLevel clientLevel, RandomSource random, int particleColor, TrailParameters trail) {
     int targetParticleCount = Math.max(3, Math.min(8, (int) (trail.distance * 0.5)));
+    DustParticleOptions targetParticle = new DustParticleOptions(particleColor, 1.5f);
     for (int i = 0; i < targetParticleCount; i++) {
       clientLevel.addParticle(
-        new DustParticleOptions(particleColor, 1.5f),
+        targetParticle,
         trail.targetX + (random.nextGaussian() - 0.5) * 0.2,
         trail.targetY - 0.35 + random.nextFloat() * 0.3,
         trail.targetZ + (random.nextGaussian() - 0.5) * 0.2,
@@ -306,6 +308,7 @@ public class WaypointNavigation {
     }
 
     int helperParticleCount = Math.min(5, baseWaypoints / 8);
+    DustParticleOptions helperParticle = new DustParticleOptions(particleColor, 0.8f);
     for (int i = 0; i < helperParticleCount; i++) {
       double randomProgress = 0.3 + (random.nextDouble() * 0.4);
       if (randomProgress * trail.distance < minSpawnDistance) {
@@ -313,7 +316,7 @@ public class WaypointNavigation {
       }
 
       clientLevel.addParticle(
-        new DustParticleOptions(particleColor, 0.8f),
+        helperParticle,
         trail.startX + (trail.deltaX * randomProgress) + (random.nextGaussian() - 0.5) * 0.12,
         trail.startY + (trail.deltaY * randomProgress) + (random.nextGaussian() - 0.5) * 0.12,
         trail.startZ + (trail.deltaZ * randomProgress) + (random.nextGaussian() - 0.5) * 0.12,
