@@ -171,8 +171,6 @@ public class WaypointNavigation {
       BlockPos blockPos,
       RandomSource random,
       GlowStickColor glowStickColor) {
-
-    Vector3f particleColors = calculateWaypointColors(glowStickColor);
     LocalPlayer player = Minecraft.getInstance().player;
     if (player == null) {
       return;
@@ -183,7 +181,7 @@ public class WaypointNavigation {
       return;
     }
 
-    spawnWaypointTrail(clientLevel, random, particleColors, trail);
+    spawnWaypointTrail(clientLevel, random, calculateWaypointColors(glowStickColor), trail);
   }
 
   private static Vector3f calculateWaypointColors(GlowStickColor glowStickColor) {
@@ -222,7 +220,6 @@ public class WaypointNavigation {
       RandomSource random,
       Vector3f particleColors,
       TrailParameters trail) {
-
     int baseWaypoints = Math.max(8, Math.min(40, (int) (trail.distance * 2.2)));
     double minSpawnDistance = 1.0;
     spawnMainTrail(
@@ -258,7 +255,6 @@ public class WaypointNavigation {
       int particlesPerWaypoint,
       double waypointStep,
       double minSpawnDistance) {
-
     for (int i = 1; i <= baseWaypoints; i++) {
       double progress = i * waypointStep;
       if (progress * trail.distance < minSpawnDistance) {
@@ -271,12 +267,13 @@ public class WaypointNavigation {
           trail.startY + (trail.deltaY * progress) + (random.nextGaussian() - 0.5) * 0.06;
       double waypointZ =
           trail.startZ + (trail.deltaZ * progress) + (random.nextGaussian() - 0.5) * 0.06;
+      DustParticleOptions waypointParticle =
+          new DustParticleOptions(
+              particleColors,
+              (float) Math.min(2.0f, 0.9f + (trail.distance * 0.08f) - (progress * 0.2f)));
       for (int j = 0; j < particlesPerWaypoint; j++) {
-        float particleSize =
-            (float) Math.min(2.0f, 0.9f + (trail.distance * 0.08f) - (progress * 0.2f));
-
         clientLevel.addParticle(
-            new DustParticleOptions(particleColors, particleSize),
+            waypointParticle,
             waypointX + (random.nextGaussian() - 0.5) * 0.04,
             waypointY + (random.nextGaussian() - 0.5) * 0.04,
             waypointZ + (random.nextGaussian() - 0.5) * 0.04,
@@ -292,11 +289,11 @@ public class WaypointNavigation {
       RandomSource random,
       Vector3f particleColors,
       TrailParameters trail) {
-
     int targetParticleCount = Math.max(3, Math.min(8, (int) (trail.distance * 0.5)));
+    DustParticleOptions targetParticle = new DustParticleOptions(particleColors, 1.5f);
     for (int i = 0; i < targetParticleCount; i++) {
       clientLevel.addParticle(
-          new DustParticleOptions(particleColors, 1.5f),
+          targetParticle,
           trail.targetX + (random.nextGaussian() - 0.5) * 0.2,
           trail.targetY - 0.35 + random.nextFloat() * 0.3,
           trail.targetZ + (random.nextGaussian() - 0.5) * 0.2,
@@ -313,9 +310,9 @@ public class WaypointNavigation {
       TrailParameters trail,
       int baseWaypoints,
       double minSpawnDistance) {
-
     if (trail.distance > 12.0) {
       int helperParticleCount = Math.min(5, baseWaypoints / 8);
+      DustParticleOptions helperParticle = new DustParticleOptions(particleColors, 0.8f);
       for (int i = 0; i < helperParticleCount; i++) {
         double randomProgress = 0.3 + (random.nextDouble() * 0.4);
         if (randomProgress * trail.distance < minSpawnDistance) {
@@ -323,7 +320,7 @@ public class WaypointNavigation {
         }
 
         clientLevel.addParticle(
-            new DustParticleOptions(particleColors, 0.8f),
+            helperParticle,
             trail.startX + (trail.deltaX * randomProgress) + (random.nextGaussian() - 0.5) * 0.12,
             trail.startY + (trail.deltaY * randomProgress) + (random.nextGaussian() - 0.5) * 0.12,
             trail.startZ + (trail.deltaZ * randomProgress) + (random.nextGaussian() - 0.5) * 0.12,

@@ -43,13 +43,13 @@ public class GlowSticks {
     CreativeRecipeCondition.register(modEventBus);
 
     log.info("{} Entities ...", Constants.LOG_REGISTER_PREFIX);
-    ModEntity.ENTITIES.register(FMLJavaModLoadingContext.get().getModEventBus());
+    ModEntity.ENTITIES.register(modEventBus);
 
     log.info("{} Items ...", Constants.LOG_REGISTER_PREFIX);
     ModItems.ITEMS.register(modEventBus);
 
     log.info("{} Blocks ...", Constants.LOG_REGISTER_PREFIX);
-    ModBlocks.BLOCKS.register(FMLJavaModLoadingContext.get().getModEventBus());
+    ModBlocks.BLOCKS.register(modEventBus);
 
     log.info("{} Creative Mode Tabs ...", Constants.LOG_REGISTER_PREFIX);
     ModTabs.register(modEventBus);

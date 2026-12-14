@@ -38,7 +38,6 @@ public class ModEntity {
 
   public static final DeferredRegister<EntityType<?>> ENTITIES =
       DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, Constants.MOD_ID);
-  public static final RegistryObject<EntityType<GlowStickProjectile>> GLOW_STICK;
   protected static final Map<GlowStickColor, RegistryObject<EntityType<GlowStickProjectile>>>
       GLOW_STICK_ENTITIES = new EnumMap<>(GlowStickColor.class);
 
@@ -62,7 +61,6 @@ public class ModEntity {
                                   Constants.MOD_ID, "glow_stick_" + colorName)
                               .toString())));
     }
-    GLOW_STICK = GLOW_STICK_ENTITIES.get(GlowStickColor.WHITE);
   }
 
   protected ModEntity() {}

@@ -21,10 +21,8 @@ package de.markusbordihn.glowsticks.client.renderer;
 
 import de.markusbordihn.glowsticks.Constants;
 import de.markusbordihn.glowsticks.block.ModBlocks;
-import de.markusbordihn.glowsticks.data.GlowStickData;
 import de.markusbordihn.glowsticks.entity.ModEntity;
 import de.markusbordihn.glowsticks.item.GlowStickColor;
-import de.markusbordihn.glowsticks.item.GlowStickItem;
 import de.markusbordihn.glowsticks.item.ModItems;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -33,7 +31,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.item.ItemProperties;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -47,7 +44,7 @@ public class ClientRenderer {
   public static void registerItemRenderer() {
     log.info("{} Client Setup ...", Constants.LOG_REGISTER_PREFIX);
 
-    registerItemProperties(GlowStickData.STEP_PREDICATE, GlowStickData.ACTIVATED_PREDICATE);
+    registerItemProperties();
     registerBlockRenderLayers();
   }
 
@@ -60,14 +57,13 @@ public class ClientRenderer {
     }
   }
 
-  private static void registerItemProperties(
-      ResourceLocation stepPredicate, ResourceLocation activatedPredicate) {
+  private static void registerItemProperties() {
     for (GlowStickColor glowStickColor : GlowStickColor.values()) {
       Item glowStickItem = ModItems.getGlowStickItem(glowStickColor);
       ItemProperties.register(
-          glowStickItem, stepPredicate, GlowStickItem::getStepFromDataComponent);
+          glowStickItem, GlowStickItemProperties.STEP, GlowStickItemProperties::getStep);
       ItemProperties.register(
-          glowStickItem, activatedPredicate, GlowStickItem::getActivatedFromDataComponent);
+          glowStickItem, GlowStickItemProperties.ACTIVATED, GlowStickItemProperties::getActivated);
     }
   }
 

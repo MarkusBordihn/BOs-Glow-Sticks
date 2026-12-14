@@ -22,8 +22,13 @@ package de.markusbordihn.glowsticks.gametest;
 import de.markusbordihn.glowsticks.Constants;
 import de.markusbordihn.glowsticks.block.GlowStickBlock;
 import de.markusbordihn.glowsticks.block.glowstick.BlockStateManager;
+import de.markusbordihn.glowsticks.block.glowstick.FallingLightTrail;
+import de.markusbordihn.glowsticks.block.glowstick.LavaInteraction;
 import de.markusbordihn.glowsticks.block.glowstick.RedstoneCapable;
+import de.markusbordihn.glowsticks.component.DataComponents;
 import de.markusbordihn.glowsticks.config.GlowSticksConfig;
+import de.markusbordihn.glowsticks.data.GlowStickData;
+import de.markusbordihn.glowsticks.entity.projectile.GlowStickProjectile;
 import de.markusbordihn.glowsticks.item.GlowStickItem;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -31,12 +36,16 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LightLayer;
@@ -507,6 +516,181 @@ public class GlowStickTests {
         });
   }
 
+  public static void testControlledGlowStickReleasedAfterFalling(GameTestHelper helper) {
+    Block glowStickBlock = getGlowStickBlock();
+    helper.setBlock(SUPPORT_POS, Blocks.STONE);
+    helper.setBlock(GLOW_STICK_POS, Blocks.STONE);
+    helper.setBlock(
+        UPPER_GLOW_STICK_POS,
+        RedstoneCapable.withControlValue(
+            glowStickBlock.defaultBlockState(),
+            RedstoneCapable.encodeControlState(true, RedstoneCapable.MAX_SIGNAL)));
+    helper.setBlock(GLOW_STICK_POS, Blocks.AIR);
+
+    helper.runAfterDelay(
+        20,
+        () -> {
+          BlockState landedState = helper.getBlockState(GLOW_STICK_POS);
+          GameTestHelpers.assertTrue(
+              helper,
+              "A glow stick that fell away from redstone stayed redstone controlled!",
+              landedState.is(glowStickBlock) && !RedstoneCapable.isControlled(landedState));
+        });
+  }
+
+  public static void testUsedGlowStickStacksWithUnusedOne(GameTestHelper helper) {
+    Item glowStickItem = getGlowStickBlock().asItem();
+    ItemStack usedStack = new ItemStack(glowStickItem);
+    GlowStickItem.setStep(usedStack, GlowStickItem.ANIMATION_STEPS);
+    GlowStickItem.setActivated(usedStack, true);
+    GlowStickItem.setActivated(usedStack, false);
+    GlowStickItem.setStep(usedStack, 0);
+
+    GameTestHelpers.assertTrue(
+        helper,
+        "A used glow stick no longer stacks with an unused one!",
+        ItemStack.isSameItemSameComponents(usedStack, new ItemStack(glowStickItem)));
+  }
+
+  public static void testThrownGlowStickKeepsTorch(GameTestHelper helper) {
+    Block glowStickBlock = getGlowStickBlock();
+    helper.setBlock(SUPPORT_POS, Blocks.STONE);
+    helper.setBlock(GLOW_STICK_POS, Blocks.TORCH);
+    spawnFallingGlowStickProjectile(helper);
+
+    helper.runAfterDelay(
+        20,
+        () ->
+            GameTestHelpers.assertTrue(
+                helper,
+                "A thrown glow stick replaced a torch instead of dropping as an item!",
+                helper.getBlockState(GLOW_STICK_POS).is(Blocks.TORCH)
+                    && countDroppedItems(helper, glowStickBlock.asItem()) == 1));
+  }
+
+  public static void testThrownGlowStickRespectsAdventureMode(GameTestHelper helper) {
+    Block glowStickBlock = getGlowStickBlock();
+    helper.setBlock(SUPPORT_POS, Blocks.STONE);
+    Player adventurePlayer = helper.makeMockPlayer(GameType.ADVENTURE);
+    adventurePlayer.getAbilities().mayBuild = false;
+    spawnFallingGlowStickProjectile(helper).setOwner(adventurePlayer);
+
+    helper.runAfterDelay(
+        20,
+        () ->
+            GameTestHelpers.assertTrue(
+                helper,
+                "A glow stick thrown by a player who may not build was placed as a block!",
+                !helper.getBlockState(GLOW_STICK_POS).is(glowStickBlock)
+                    && countDroppedItems(helper, glowStickBlock.asItem()) == 1));
+  }
+
+  public static void testThrownGlowStickKeepsFacingAfterReload(GameTestHelper helper) {
+    helper.setBlock(SUPPORT_POS, Blocks.STONE);
+    Player thrower = helper.makeMockPlayer(GameType.SURVIVAL);
+    thrower.setYRot(90.0F);
+    GlowStickProjectile thrownProjectile =
+        ((GlowStickItem) getGlowStickBlock().asItem())
+            .getGlowStickEntity(helper.getLevel(), thrower);
+    CompoundTag savedProjectile = new CompoundTag();
+    thrownProjectile.saveWithoutId(savedProjectile);
+
+    Entity reloadedProjectile = getGlowStickProjectileType().create(helper.getLevel());
+    reloadedProjectile.load(savedProjectile);
+    Vec3 spawnPosition = Vec3.atBottomCenterOf(helper.absolutePos(UPPER_GLOW_STICK_POS));
+    reloadedProjectile.moveTo(spawnPosition.x, spawnPosition.y, spawnPosition.z);
+    reloadedProjectile.setDeltaMovement(0.0, -0.5, 0.0);
+    helper.getLevel().addFreshEntity(reloadedProjectile);
+
+    helper.runAfterDelay(
+        20,
+        () -> {
+          BlockState landedState = helper.getBlockState(GLOW_STICK_POS);
+          GameTestHelpers.assertTrue(
+              helper,
+              "A reloaded glow stick projectile lost the facing of its thrower!",
+              landedState.is(getGlowStickBlock())
+                  && landedState.getValue(GlowStickBlock.FACING)
+                      == thrower.getDirection().getOpposite());
+        });
+  }
+
+  public static void testFallingLightTrailSkipsFlowingWater(GameTestHelper helper) {
+    helper.setBlock(SUPPORT_POS, Blocks.AIR);
+    helper.setBlock(GLOW_STICK_POS, Blocks.AIR);
+    helper.setBlock(
+        UPPER_GLOW_STICK_POS, Fluids.FLOWING_WATER.getFlowing(7, false).createLegacyBlock());
+
+    FallingLightTrail.placeTrail(helper.getLevel(), helper.absolutePos(UPPER_GLOW_STICK_POS));
+
+    BlockState trailState = helper.getBlockState(UPPER_GLOW_STICK_POS);
+    GameTestHelpers.assertTrue(
+        helper,
+        "A light trail replaced flowing water, which turns it into a water source later!",
+        trailState.is(Blocks.WATER) && !trailState.getFluidState().isSource());
+  }
+
+  public static void testLegacyGlowStickTagsAreRemoved(GameTestHelper helper) {
+    Item glowStickItem = getGlowStickBlock().asItem();
+    ItemStack legacyStack = new ItemStack(glowStickItem);
+    legacyStack.set(DataComponents.GLOW_STICK_DATA, GlowStickData.DEFAULT);
+
+    legacyStack.inventoryTick(
+        helper.getLevel(), helper.makeMockPlayer(GameType.SURVIVAL), 0, false);
+
+    GameTestHelpers.assertTrue(
+        helper,
+        "Unused glow sticks from older versions still carry data that prevents stacking!",
+        ItemStack.isSameItemSameComponents(legacyStack, new ItemStack(glowStickItem)));
+  }
+
+  public static void testLightBlockCanBeBuiltInto(GameTestHelper helper) {
+    helper.setBlock(SUPPORT_POS, Blocks.STONE);
+    helper.setBlock(GLOW_STICK_POS, getBlock("glow_stick_light"));
+
+    Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STONE));
+    useOnBlock(helper, player, SUPPORT_POS);
+
+    GameTestHelpers.assertTrue(
+        helper,
+        "A block could not be placed into the short light of a thrown glow stick!",
+        helper.getBlockState(GLOW_STICK_POS).is(Blocks.STONE));
+  }
+
+  public static void testCreativeGlowStickReplacesGrass(GameTestHelper helper) {
+    Block creativeGlowStickBlock = getBlock("creative_glow_stick_white");
+    helper.setBlock(SUPPORT_POS, Blocks.GRASS_BLOCK);
+    helper.setBlock(GLOW_STICK_POS, Blocks.SHORT_GRASS);
+
+    Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(creativeGlowStickBlock));
+    useOnBlock(helper, player, GLOW_STICK_POS);
+
+    GameTestHelpers.assertTrue(
+        helper,
+        "A permanent glow stick placed on grass did not replace the grass!",
+        helper.getBlockState(GLOW_STICK_POS).is(creativeGlowStickBlock));
+  }
+
+  public static void testCreativeGlowStickVariantChangeIsFree(GameTestHelper helper) {
+    Block creativeGlowStickBlock = getBlock("creative_glow_stick_white");
+    helper.setBlock(SUPPORT_POS, Blocks.STONE);
+    helper.setBlock(GLOW_STICK_POS, creativeGlowStickBlock);
+    int initialVariant = BlockStateManager.getVariant(helper.getBlockState(GLOW_STICK_POS));
+
+    ItemStack itemStack = new ItemStack(creativeGlowStickBlock, 2);
+    Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    player.setItemInHand(InteractionHand.MAIN_HAND, itemStack);
+    useOnBlock(helper, player, GLOW_STICK_POS);
+
+    GameTestHelpers.assertTrue(
+        helper,
+        "Switching the variant of a permanent glow stick did not work or used up an item!",
+        BlockStateManager.getVariant(helper.getBlockState(GLOW_STICK_POS)) != initialVariant
+            && itemStack.getCount() == 2);
+  }
+
   public static void testCreativeRecipeFollowsConfig(GameTestHelper helper) {
     boolean recipeLoaded =
         helper
@@ -571,16 +755,26 @@ public class GlowStickTests {
   }
 
   public static void testGlowStickStillFalls(GameTestHelper helper) {
-    placeGlowStick(helper, getGlowStickBlock());
+    Block glowStickBlock = getGlowStickBlock();
+    placeGlowStick(helper, glowStickBlock);
     helper.setBlock(SUPPORT_POS, Blocks.AIR);
 
     helper.runAfterDelay(
         5,
-        () ->
-            GameTestHelpers.assertTrue(
-                helper,
-                "Glow stick did not fall down!",
-                helper.getBlockState(GLOW_STICK_POS).isAir()));
+        () -> {
+          BlockState formerState = helper.getBlockState(GLOW_STICK_POS);
+          GameTestHelpers.assertTrue(
+              helper,
+              "Glow stick did not fall down, found " + formerState + "!",
+              !formerState.is(glowStickBlock));
+        });
+  }
+
+  public static void testFlowingLavaIsDetected(GameTestHelper helper) {
+    GameTestHelpers.assertTrue(
+        helper,
+        "Flowing lava is not detected as lava!",
+        LavaInteraction.isLavaBlock(Fluids.FLOWING_LAVA.getFlowing(7, false).createLegacyBlock()));
   }
 
   private static void placeGlowStick(GameTestHelper helper, Block glowStickBlock) {
@@ -659,6 +853,18 @@ public class GlowStickTests {
 
   private static Block getGlowStickBlock() {
     return getBlock("glow_stick_white");
+  }
+
+  private static EntityType<?> getGlowStickProjectileType() {
+    return BuiltInRegistries.ENTITY_TYPE.get(
+        ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, "glow_stick_white"));
+  }
+
+  private static GlowStickProjectile spawnFallingGlowStickProjectile(GameTestHelper helper) {
+    GlowStickProjectile glowStickProjectile =
+        (GlowStickProjectile) helper.spawn(getGlowStickProjectileType(), UPPER_GLOW_STICK_POS);
+    glowStickProjectile.setDeltaMovement(0.0, -0.5, 0.0);
+    return glowStickProjectile;
   }
 
   private static int findPickedUpAge(Player player) {

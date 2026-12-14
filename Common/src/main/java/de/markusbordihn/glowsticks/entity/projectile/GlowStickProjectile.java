@@ -30,9 +30,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -42,39 +44,41 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 public class GlowStickProjectile extends ThrowableItemProjectile {
 
   private static final int LIFETIME_TICKS = 650;
+  private static final String TAG_FACING = "Facing";
   protected final Supplier<Block> lightWaterBlock;
   protected final GlowStickColor glowStickColor;
   protected final Supplier<Item> defaultItem;
   protected final Supplier<Block> lightBlock;
   protected final Supplier<Block> defaultBlock;
   protected Direction defaultDirection = Direction.NORTH;
+  private final DustParticleOptions trailParticle;
   private int ticks;
 
   public GlowStickProjectile(
       EntityType<? extends GlowStickProjectile> entityType,
       Level level,
       GlowStickColor glowStickColor,
-      Supplier<Block> block,
-      Supplier<Item> item,
-      Supplier<Block> light,
-      Supplier<Block> lightWater) {
+      Supplier<Block> defaultBlock,
+      Supplier<Item> defaultItem,
+      Supplier<Block> lightBlock,
+      Supplier<Block> lightWaterBlock) {
     super(entityType, level);
     this.glowStickColor = glowStickColor;
-    this.defaultBlock = block;
-    this.defaultItem = item;
-    this.lightBlock = light;
-    this.lightWaterBlock = lightWater;
-    this.setItem(new ItemStack(item.get()));
+    this.defaultBlock = defaultBlock;
+    this.defaultItem = defaultItem;
+    this.lightBlock = lightBlock;
+    this.lightWaterBlock = lightWaterBlock;
+    this.trailParticle = createTrailParticle(glowStickColor);
+    this.setItem(new ItemStack(defaultItem.get()));
   }
 
   public GlowStickProjectile(
@@ -82,18 +86,23 @@ public class GlowStickProjectile extends ThrowableItemProjectile {
       Level level,
       LivingEntity thrower,
       GlowStickColor glowStickColor,
-      Supplier<Block> block,
-      Supplier<Item> item,
-      Supplier<Block> light,
-      Supplier<Block> lightWater) {
+      Supplier<Block> defaultBlock,
+      Supplier<Item> defaultItem,
+      Supplier<Block> lightBlock,
+      Supplier<Block> lightWaterBlock) {
     super(entityType, thrower, level);
     this.glowStickColor = glowStickColor;
-    this.defaultBlock = block;
+    this.defaultBlock = defaultBlock;
     this.defaultDirection = thrower.getDirection().getOpposite();
-    this.defaultItem = item;
-    this.lightBlock = light;
-    this.lightWaterBlock = lightWater;
-    this.setItem(new ItemStack(item.get()));
+    this.defaultItem = defaultItem;
+    this.lightBlock = lightBlock;
+    this.lightWaterBlock = lightWaterBlock;
+    this.trailParticle = createTrailParticle(glowStickColor);
+    this.setItem(new ItemStack(defaultItem.get()));
+  }
+
+  private static DustParticleOptions createTrailParticle(GlowStickColor glowStickColor) {
+    return new DustParticleOptions(new Vector3f(glowStickColor.getRgbComponents()), 0.8F);
   }
 
   public GlowStickColor getGlowStickColor() {
@@ -105,14 +114,30 @@ public class GlowStickProjectile extends ThrowableItemProjectile {
     return this.defaultItem == null ? Items.AIR : this.defaultItem.get();
   }
 
-  private boolean canPlaceBlock(final BlockState blockState, final BlockPos blockPos) {
+  @Override
+  public void addAdditionalSaveData(CompoundTag compoundTag) {
+    super.addAdditionalSaveData(compoundTag);
+    compoundTag.putInt(TAG_FACING, this.defaultDirection.get2DDataValue());
+  }
+
+  @Override
+  public void readAdditionalSaveData(CompoundTag compoundTag) {
+    super.readAdditionalSaveData(compoundTag);
+    if (compoundTag.contains(TAG_FACING)) {
+      this.defaultDirection = Direction.from2DDataValue(compoundTag.getInt(TAG_FACING));
+    }
+  }
+
+  private static boolean canPlaceBlock(final BlockState blockState) {
     return blockState.isAir()
-        || blockState.is(Blocks.WATER)
         || blockState.canBeReplaced()
         || blockState.is(Blocks.SNOW)
-        || blockState.is(Blocks.POWDER_SNOW)
-        || !blockState.getFluidState().isEmpty()
-        || blockState.getDestroySpeed(this.level(), blockPos) == 0.0f;
+        || blockState.is(Blocks.POWDER_SNOW);
+  }
+
+  private boolean mayPlaceAt(final BlockPos blockPos) {
+    return !(this.getOwner() instanceof Player player)
+        || (player.mayBuild() && this.level().mayInteract(player, blockPos));
   }
 
   private void dropDefaultItem(final Level level, final BlockPos blockPos) {
@@ -148,9 +173,7 @@ public class GlowStickProjectile extends ThrowableItemProjectile {
   protected void onHitEntity(EntityHitResult entityHitResult) {
     super.onHitEntity(entityHitResult);
     if (!this.level().isClientSide) {
-      Vec3 location = entityHitResult.getLocation();
-      this.dropDefaultItem(
-          this.level(), new BlockPos((int) location.x, (int) location.y, (int) location.z));
+      this.dropDefaultItem(this.level(), BlockPos.containing(entityHitResult.getLocation()));
     }
     this.discard();
   }
@@ -159,56 +182,37 @@ public class GlowStickProjectile extends ThrowableItemProjectile {
   protected void onHitBlock(BlockHitResult blockHitResult) {
     super.onHitBlock(blockHitResult);
     if (!this.level().isClientSide) {
-      BlockPos blockPos = blockHitResult.getBlockPos();
-      BlockPos placePos = blockPos.relative(blockHitResult.getDirection());
+      BlockPos placePos = blockHitResult.getBlockPos().relative(blockHitResult.getDirection());
       BlockState targetState = this.level().getBlockState(placePos);
-      BlockPos belowPos = placePos.below();
-      BlockState belowState = this.level().getBlockState(belowPos);
+      BlockState belowState = this.level().getBlockState(placePos.below());
 
-      if (RedstoneCapable.isGlowStick(targetState) || RedstoneCapable.isGlowStick(belowState)) {
+      if (RedstoneCapable.isGlowStick(targetState)
+          || RedstoneCapable.isGlowStick(belowState)
+          || !canPlaceBlock(targetState)
+          || !this.mayPlaceAt(placePos)) {
         this.dropDefaultItem(this.level(), placePos);
-      } else if (this.canPlaceBlock(targetState, placePos)) {
-        this.handleGlowStickPlacement(placePos, targetState);
+      } else if (LavaInteraction.isLavaBlock(targetState)) {
+        LavaInteraction.handleLavaDestruction(this.level(), placePos, this.getOwner());
       } else {
-        this.dropDefaultItem(this.level(), placePos);
+        this.placeGlowStick(placePos, targetState);
       }
     }
     this.discard();
   }
 
-  private void handleGlowStickPlacement(BlockPos placePos, BlockState targetState) {
-    if (LavaInteraction.isLavaBlock(targetState)) {
-      this.handleLavaDestruction(placePos);
-    } else {
-      this.handleNormalPlacement(placePos, targetState);
-    }
-  }
-
-  private void handleLavaDestruction(BlockPos lavaPos) {
-    LavaInteraction.handleLavaDestruction(this.level(), lavaPos, this.getOwner());
-  }
-
-  private void handleNormalPlacement(BlockPos placePos, BlockState targetState) {
+  private void placeGlowStick(BlockPos placePos, BlockState targetState) {
     PlacementSounds.playPlacementSound(this.level(), placePos, targetState, this.random);
-    this.placeGlowStickNormally(placePos, targetState);
-  }
-
-  private void placeGlowStickNormally(BlockPos placePos, BlockState targetState) {
-    boolean isWater =
-        targetState.is(Blocks.WATER)
-            && targetState.getFluidState().getAmount() >= FluidState.AMOUNT_FULL;
-
-    BlockState finalState = this.createProjectileGlowStickState(isWater);
-    this.level().setBlockAndUpdate(placePos, finalState);
+    this.level()
+        .setBlockAndUpdate(
+            placePos,
+            this.defaultBlock
+                .get()
+                .defaultBlockState()
+                .setValue(HorizontalDirectionalBlock.FACING, this.defaultDirection)
+                .setValue(
+                    GlowStickBlock.WATERLOGGED,
+                    targetState.getFluidState().isSourceOfType(Fluids.WATER)));
     RedstoneCapable.recomputeChain(this.level(), placePos);
-  }
-
-  private BlockState createProjectileGlowStickState(boolean isWater) {
-    return this.defaultBlock
-        .get()
-        .defaultBlockState()
-        .setValue(HorizontalDirectionalBlock.FACING, this.defaultDirection)
-        .setValue(GlowStickBlock.WATERLOGGED, isWater);
   }
 
   @Override
@@ -236,7 +240,6 @@ public class GlowStickProjectile extends ThrowableItemProjectile {
   }
 
   private void spawnTrailParticle() {
-    Vec3 deltaMovement = this.getDeltaMovement();
     if (this.isInWater()) {
       if (this.ticks % 4 == 0) {
         this.level()
@@ -245,9 +248,9 @@ public class GlowStickProjectile extends ThrowableItemProjectile {
                 this.getX(),
                 this.getY(),
                 this.getZ(),
-                deltaMovement.x * 0.1,
-                deltaMovement.y * 0.1,
-                deltaMovement.z * 0.1);
+                this.getDeltaMovement().x * 0.1,
+                this.getDeltaMovement().y * 0.1,
+                this.getDeltaMovement().z * 0.1);
       }
       return;
     }
@@ -255,10 +258,10 @@ public class GlowStickProjectile extends ThrowableItemProjectile {
     if (this.ticks % 2 == 0) {
       this.level()
           .addParticle(
-              new DustParticleOptions(new Vector3f(this.glowStickColor.getRgbComponents()), 0.8F),
-              this.getX() - deltaMovement.x * 0.5,
-              this.getY() - deltaMovement.y * 0.5,
-              this.getZ() - deltaMovement.z * 0.5,
+              this.trailParticle,
+              this.getX() - this.getDeltaMovement().x * 0.5,
+              this.getY() - this.getDeltaMovement().y * 0.5,
+              this.getZ() - this.getDeltaMovement().z * 0.5,
               0.0,
               0.0,
               0.0);
@@ -267,19 +270,14 @@ public class GlowStickProjectile extends ThrowableItemProjectile {
 
   private boolean placeLightBlock(BlockPos lightBlockPosition) {
     BlockState currentBlockState = this.level().getBlockState(lightBlockPosition);
-    if (!currentBlockState.isAir() && !currentBlockState.is(Blocks.WATER)) {
+    boolean isWaterSource = GlowStickLightBlock.isWaterSource(currentBlockState);
+    if (!currentBlockState.isAir() && !isWaterSource) {
       return false;
     }
 
-    this.level()
-        .setBlockAndUpdate(
-            lightBlockPosition,
-            currentBlockState.is(Blocks.WATER)
-                ? this.lightWaterBlock.get().defaultBlockState()
-                : this.lightBlock.get().defaultBlockState());
-
-    Block placedBlock = this.level().getBlockState(lightBlockPosition).getBlock();
-    if (placedBlock instanceof GlowStickLightBlock glowStickLightBlock) {
+    Block placedLightBlock = isWaterSource ? this.lightWaterBlock.get() : this.lightBlock.get();
+    this.level().setBlockAndUpdate(lightBlockPosition, placedLightBlock.defaultBlockState());
+    if (placedLightBlock instanceof GlowStickLightBlock glowStickLightBlock) {
       glowStickLightBlock.scheduleTick(this.level(), lightBlockPosition);
     }
 

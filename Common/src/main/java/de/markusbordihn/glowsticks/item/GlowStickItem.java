@@ -43,6 +43,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -55,7 +56,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class GlowStickItem extends Item {
+public abstract class GlowStickItem extends Item {
 
   public static final String NAME = "glow_stick";
   public static final int ANIMATION_STEPS = 6;
@@ -64,7 +65,7 @@ public class GlowStickItem extends Item {
 
   private static final int PLACEMENT_COOLDOWN_TICKS = 4;
 
-  protected final Supplier<Block> blockSupplier;
+  private final Supplier<Block> blockSupplier;
   private final GlowStickColor glowStickColor;
 
   public GlowStickItem(
@@ -78,12 +79,20 @@ public class GlowStickItem extends Item {
     return itemStack.getOrDefault(DataComponents.GLOW_STICK_DATA, GlowStickData.DEFAULT);
   }
 
+  private static void setData(final ItemStack itemStack, final GlowStickData glowStickData) {
+    if (glowStickData.equals(GlowStickData.DEFAULT)) {
+      itemStack.remove(DataComponents.GLOW_STICK_DATA);
+    } else {
+      itemStack.set(DataComponents.GLOW_STICK_DATA, glowStickData);
+    }
+  }
+
   public static boolean isActivated(final ItemStack stack) {
     return getData(stack).activated();
   }
 
   public static void setActivated(final ItemStack stack, final boolean activated) {
-    stack.set(DataComponents.GLOW_STICK_DATA, getData(stack).withActivated(activated));
+    setData(stack, getData(stack).withActivated(activated));
   }
 
   public static int getStep(final ItemStack itemStack) {
@@ -91,13 +100,13 @@ public class GlowStickItem extends Item {
   }
 
   public static int setStep(final ItemStack itemStack, final int step) {
-    itemStack.set(DataComponents.GLOW_STICK_DATA, getData(itemStack).withStep(step));
+    setData(itemStack, getData(itemStack).withStep(step));
     return step;
   }
 
   public static int increaseStep(final ItemStack itemStack) {
     GlowStickData increasedData = getData(itemStack).withIncrementedStep();
-    itemStack.set(DataComponents.GLOW_STICK_DATA, increasedData);
+    setData(itemStack, increasedData);
     return increasedData.step();
   }
 
@@ -107,31 +116,12 @@ public class GlowStickItem extends Item {
 
   public static void setAge(final ItemStack itemStack, final int age) {
     if (age > 0) {
-      itemStack.set(
-          DataComponents.GLOW_STICK_DATA,
-          getData(itemStack).withAge(Mth.clamp(age, 0, BlockStateManager.MAX_AGE)));
+      setData(
+          itemStack, getData(itemStack).withAge(Mth.clamp(age, 0, BlockStateManager.MAX_AGE)));
     }
   }
 
-  public static float getStepFromDataComponent(
-      final ItemStack itemStack, final Level level, final LivingEntity livingEntity, final int id) {
-    if (itemStack.getItem() instanceof GlowStickItem && livingEntity != null) {
-      return getStep(itemStack);
-    }
-    return 0.0F;
-  }
-
-  public static float getActivatedFromDataComponent(
-      final ItemStack itemStack, final Level level, final LivingEntity livingEntity, final int id) {
-    if (itemStack.getItem() instanceof GlowStickItem && livingEntity != null) {
-      return isActivated(itemStack) ? 1.0F : 0.0F;
-    }
-    return 0.0F;
-  }
-
-  public GlowStickProjectile getGlowStickEntity(final Level level, final LivingEntity entity) {
-    throw new UnsupportedOperationException("GlowStickItem.getGlowStickEntity() not implemented!");
-  }
+  public abstract GlowStickProjectile getGlowStickEntity(Level level, LivingEntity entity);
 
   public GlowStickColor getGlowStickColor() {
     return this.glowStickColor;
@@ -189,18 +179,13 @@ public class GlowStickItem extends Item {
 
   private InteractionResult placeGlowStick(
       UseOnContext context, Level level, Player player, ItemStack itemStack) {
-    Block glowStickBlock = this.blockSupplier.get();
-    if (glowStickBlock == null) {
-      return InteractionResult.PASS;
-    }
-
     BlockPlaceContext blockPlaceContext = new BlockPlaceContext(context);
     if (!blockPlaceContext.canPlace()) {
       return InteractionResult.PASS;
     }
 
     BlockPos placementPos = blockPlaceContext.getClickedPos();
-    BlockState placementState = glowStickBlock.getStateForPlacement(blockPlaceContext);
+    BlockState placementState = this.blockSupplier.get().getStateForPlacement(blockPlaceContext);
     if (placementState == null || !placementState.canSurvive(level, placementPos)) {
       return InteractionResult.PASS;
     }
@@ -229,33 +214,38 @@ public class GlowStickItem extends Item {
   @Override
   public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
     ItemStack itemStack = player.getItemInHand(hand);
-    if (isActivated(itemStack)) {
-      if (!level.isClientSide) {
-        GlowStickProjectile entity = this.getGlowStickEntity(level, player);
-        entity.setItem(itemStack);
-        entity.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, 1.5F, 1.0F);
-        level.addFreshEntity(entity);
-        level.playSound(
-            null,
-            player.getX(),
-            player.getY(),
-            player.getZ(),
-            SoundEvents.SNOWBALL_THROW,
-            SoundSource.NEUTRAL,
-            0.5F,
-            0.4F / (level.random.nextFloat() * 0.4F + 0.8F));
-        player.getCooldowns().addCooldown(this, DURATION_TICKS);
-        if (!player.getAbilities().instabuild) {
-          itemStack.shrink(1);
-        }
-      }
-      setActivated(itemStack, false);
-      setStep(itemStack, 0);
-      player.awardStat(Stats.ITEM_USED.get(this));
-      return InteractionResultHolder.sidedSuccess(itemStack, level.isClientSide);
-    } else {
+    if (!isActivated(itemStack)) {
       player.startUsingItem(hand);
       return InteractionResultHolder.consume(itemStack);
+    }
+
+    if (!level.isClientSide) {
+      this.throwGlowStick(level, player, itemStack);
+    }
+    setActivated(itemStack, false);
+    setStep(itemStack, 0);
+    player.awardStat(Stats.ITEM_USED.get(this));
+    return InteractionResultHolder.sidedSuccess(itemStack, level.isClientSide);
+  }
+
+  private void throwGlowStick(Level level, Player player, ItemStack itemStack) {
+    GlowStickProjectile glowStickProjectile = this.getGlowStickEntity(level, player);
+    glowStickProjectile.setItem(itemStack);
+    glowStickProjectile.shootFromRotation(
+        player, player.getXRot(), player.getYRot(), 0.0F, 1.5F, 1.0F);
+    level.addFreshEntity(glowStickProjectile);
+    level.playSound(
+        null,
+        player.getX(),
+        player.getY(),
+        player.getZ(),
+        SoundEvents.SNOWBALL_THROW,
+        SoundSource.NEUTRAL,
+        0.5F,
+        0.4F / (level.random.nextFloat() * 0.4F + 0.8F));
+    player.getCooldowns().addCooldown(this, DURATION_TICKS);
+    if (!player.getAbilities().instabuild) {
+      itemStack.shrink(1);
     }
   }
 
@@ -293,6 +283,15 @@ public class GlowStickItem extends Item {
       setActivated(itemStack, true);
     }
     return itemStack;
+  }
+
+  @Override
+  public void inventoryTick(
+      ItemStack itemStack, Level level, Entity entity, int slotId, boolean isSelected) {
+    if (!level.isClientSide
+        && GlowStickData.DEFAULT.equals(itemStack.get(DataComponents.GLOW_STICK_DATA))) {
+      itemStack.remove(DataComponents.GLOW_STICK_DATA);
+    }
   }
 
   @Override

@@ -21,11 +21,9 @@ package de.markusbordihn.glowsticks.data;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import de.markusbordihn.glowsticks.Constants;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
 
 public record GlowStickData(boolean activated, int step, int age) {
 
@@ -35,10 +33,6 @@ public record GlowStickData(boolean activated, int step, int age) {
   public static final String AGE_TAG = "age";
 
   public static final GlowStickData DEFAULT = new GlowStickData(false, 0, 0);
-  public static final ResourceLocation STEP_PREDICATE =
-      ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, STEP_TAG);
-  public static final ResourceLocation ACTIVATED_PREDICATE =
-      ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, ACTIVATED_TAG);
 
   public static final Codec<GlowStickData> CODEC =
       RecordCodecBuilder.create(

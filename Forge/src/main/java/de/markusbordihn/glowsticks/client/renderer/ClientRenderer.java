@@ -21,10 +21,8 @@ package de.markusbordihn.glowsticks.client.renderer;
 
 import de.markusbordihn.glowsticks.Constants;
 import de.markusbordihn.glowsticks.block.ModBlocks;
-import de.markusbordihn.glowsticks.data.GlowStickData;
 import de.markusbordihn.glowsticks.entity.ModEntity;
 import de.markusbordihn.glowsticks.item.GlowStickColor;
-import de.markusbordihn.glowsticks.item.GlowStickItem;
 import de.markusbordihn.glowsticks.item.ModItems;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
@@ -53,13 +51,11 @@ public class ClientRenderer {
           for (GlowStickColor glowStickColor : GlowStickColor.values()) {
             Item glowStickItem = ModItems.getGlowStickItem(glowStickColor).get();
             ItemProperties.register(
-                glowStickItem,
-                GlowStickData.STEP_PREDICATE,
-                GlowStickItem::getStepFromDataComponent);
+                glowStickItem, GlowStickItemProperties.STEP, GlowStickItemProperties::getStep);
             ItemProperties.register(
                 glowStickItem,
-                GlowStickData.ACTIVATED_PREDICATE,
-                GlowStickItem::getActivatedFromDataComponent);
+                GlowStickItemProperties.ACTIVATED,
+                GlowStickItemProperties::getActivated);
           }
 
           for (GlowStickColor glowStickColor : GlowStickColor.values()) {
