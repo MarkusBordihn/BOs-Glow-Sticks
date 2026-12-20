@@ -39,6 +39,9 @@ tasks.register('publishMods') {
 
 // Every upload task depends on fullCheck itself: mustRunAfter on the aggregate tasks would not
 // order their dependencies, so with parallel builds or --continue a jar could go out untested.
+def ghostRefScript = file("${findProperty('ghostRefIndex')}/gradle/ghost-ref-minecraft-${minecraft_version}.gradle")
+if (ghostRefScript.isFile()) apply from: ghostRefScript
+
 subprojects {
   tasks.configureEach { task ->
     if (task.name == 'modrinth' || task.name == 'curseforge') {
