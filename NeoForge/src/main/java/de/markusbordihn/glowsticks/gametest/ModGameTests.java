@@ -124,6 +124,28 @@ public final class ModGameTests {
       GlowStickTests::testCreativeGlowStickVariantChangeIsFree);
     register(
       "cracking_glow_stick_keeps_hand_steady", SmokeTest::testCrackingGlowStickKeepsHandSteady);
+    register(
+      "replaced_glow_stick_stays_waterlogged",
+      GlowStickTests::testReplacedGlowStickStaysWaterlogged);
+    register(
+      "recolored_creative_glow_stick_stays_waterlogged",
+      GlowStickTests::testRecoloredCreativeGlowStickStaysWaterlogged);
+    register("armor_stand_holds_two_glow_sticks", GlowStickTests::testArmorStandHoldsTwoGlowSticks);
+    register("armor_stand_returns_glow_sticks", GlowStickTests::testArmorStandReturnsGlowSticks);
+    register(
+      "broken_armor_stand_drops_glow_sticks", GlowStickTests::testBrokenArmorStandDropsGlowSticks);
+    register(
+      "killed_armor_stand_drops_glow_sticks", GlowStickTests::testKilledArmorStandDropsGlowSticks);
+    register("armor_stand_dances_only_to_music", GlowStickTests::testArmorStandDancesOnlyToMusic);
+    register(
+        "armor_stand_needs_only_music_after_second_glow_stick",
+        GlowStickTests::testArmorStandNeedsOnlyMusicAfterSecondGlowStick);
+    register(
+        "locked_armor_stand_slots_keep_their_glow_sticks",
+        GlowStickTests::testLockedArmorStandSlotsKeepTheirGlowSticks);
+    register(
+        "loader_event_gives_glow_stick_to_armor_stand",
+        SmokeTest::testLoaderEventGivesGlowStickToArmorStand);
   }
 
   private ModGameTests() {

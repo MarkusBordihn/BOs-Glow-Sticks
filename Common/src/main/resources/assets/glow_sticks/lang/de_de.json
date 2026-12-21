@@ -74,6 +74,7 @@
   "item.glow_sticks.glow_stick_white": "Leuchtstab (weiß)",
   "item.glow_sticks.glow_stick_yellow": "Leuchtstab (gelb)",
   "itemGroup.glow_sticks.tab": "Leuchtstäbe",
+  "text.glow_sticks.armor_stand.needs_music": "Jetzt fehlt nur noch Musik.",
   "text.glow_sticks.creative_glow_stick.permanent": "Permanente Lichtquelle",
   "text.glow_sticks.creative_glow_stick.usage": "Zum Platzieren verwenden. Klick auf einen vorhandenen Leuchtstab wechselt die Variante.",
   "text.glow_sticks.creative_glow_stick.use": "Perfekt für kreatives Bauen, dieser Leuchtstab verblasst niemals!",
