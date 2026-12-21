@@ -74,6 +74,7 @@
   "item.glow_sticks.glow_stick_white": "ケミカルライト（白色）",
   "item.glow_sticks.glow_stick_yellow": "ケミカルライト（黄色）",
   "itemGroup.glow_sticks.tab": "ケミカルライト",
+  "text.glow_sticks.armor_stand.needs_music": "あとは音楽だけ！",
   "text.glow_sticks.creative_glow_stick.permanent": "永続的な光源",
   "text.glow_sticks.creative_glow_stick.usage": "使用すると設置されます。既存のケミカルライトをクリックすると種類を切り替えられます。",
   "text.glow_sticks.creative_glow_stick.use": "クリエイティブ建築に最適。このケミカルライトは決して消えません！",

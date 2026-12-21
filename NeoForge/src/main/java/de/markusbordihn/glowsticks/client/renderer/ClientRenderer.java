@@ -27,6 +27,7 @@ import de.markusbordihn.glowsticks.item.GlowStickColor;
 import java.util.List;
 import net.minecraft.client.color.block.BlockTintSources;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
@@ -71,5 +72,6 @@ public class ClientRenderer {
         event.registerEntityRenderer(glowStickEntity.get(), GlowStickProjectileRenderer::new);
       }
     }
+    event.registerEntityRenderer(EntityTypes.ARMOR_STAND, DancingArmorStandRenderer::new);
   }
 }
