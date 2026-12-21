@@ -15,6 +15,19 @@ base {
 
 println('Java: ' + System.getProperty('java.version') + ' JVM: ' + System.getProperty('java.vm.version') + '(' + System.getProperty('java.vendor') + ') Arch: ' + System.getProperty('os.arch'))
 
+// Not part of the mod jar.
+sourceSets {
+  clientTest {
+    java.srcDir project(':Common').file('src/clientTest/java')
+    compileClasspath += main.compileClasspath + main.output
+    runtimeClasspath += main.runtimeClasspath + main.output
+  }
+}
+
+tasks.named('check') {
+  dependsOn 'compileClientTestJava'
+}
+
 minecraft {
   mappings channel: 'official', version: "${project.minecraft_version}"
 
@@ -24,10 +37,28 @@ minecraft {
     configureEach {
       systemProperty 'forge.logging.console.level', 'debug'
       systemProperty 'eventbus.api.strictRuntimeChecks', 'true'
+      // Development runs have no jar manifest, so the MixinConfigs entry below does not apply.
+      args '--mixin.config', "${project.mod_id}.mixins.json"
     }
 
     client {
       workingDir = project.file('run/client')
+    }
+
+    ['clientTest', 'clientTestGuest'].each { runName ->
+      // ForgeGradle 7 only knows the launch and JVM arguments of the run names defined by Forge.
+      // As in Mojang's 26.4 launcher profile; 26.3 crashed natively without StackShadowPages.
+      register(runName) {
+        mainClass = 'net.minecraftforge.bootstrap.ForgeBootstrap'
+        workingDir = project.file("run/${runName}")
+        jvmArgs '-Djava.net.preferIPv6Addresses=system', '-XX:+UseCompactObjectHeaders', '-XX:StackShadowPages=32'
+        systemProperty 'glowSticks.clientTest.guest', "${runName == 'clientTestGuest'}"
+        systemProperty 'glowSticks.clientTest.waitForGuest', "${project.hasProperty('clientTestGuest')}"
+        args '--gameDir', '.', '--launchTarget', 'forge_userdev_client', '--version', 'MOD_DEV'
+        args '--assetIndex', '{asset_index}', '--assetsDir', '{assets_root}'
+        args '--username', runName == 'clientTestGuest' ? 'guest_player' : 'host_player'
+        args '--width', '1280', '--height', '720'
+      }
     }
 
     server {
@@ -93,7 +124,11 @@ dependencies {
   implementation('net.sf.jopt-simple:jopt-simple:5.0.4') { version { strictly '5.0.4' } }
 }
 
-tasks.withType(JavaCompile).configureEach {
+tasks.matching { it.name in ['runClientTest', 'runClientTestGuest'] }.configureEach {
+  classpath sourceSets.clientTest.output
+}
+
+tasks.withType(JavaCompile).matching { it.name != 'compileClientTestJava' }.configureEach {
   source(project(":Common").sourceSets.main.allSource)
 }
 
@@ -134,7 +169,8 @@ jar {
         "Implementation-Title"    : project.name,
         "Implementation-Version"  : "${project.version}",
         "Implementation-Vendor"   : "${project.mod_id}",
-        "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+        "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
+        "MixinConfigs"            : "${project.mod_id}.mixins.json"
     ])
   }
 }

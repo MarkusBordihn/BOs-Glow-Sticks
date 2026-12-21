@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "glow_sticks:broken_armor_stand_drops_glow_sticks",
+  "environment": "minecraft:default",
+  "structure": "glow_sticks:gametest.3x3x3",
+  "max_ticks": 100
+}

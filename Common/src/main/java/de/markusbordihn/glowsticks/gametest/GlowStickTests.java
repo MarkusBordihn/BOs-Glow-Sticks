@@ -28,11 +28,14 @@ import de.markusbordihn.glowsticks.block.glowstick.RedstoneCapable;
 import de.markusbordihn.glowsticks.component.DataComponents;
 import de.markusbordihn.glowsticks.config.GlowSticksConfig;
 import de.markusbordihn.glowsticks.data.GlowStickData;
+import de.markusbordihn.glowsticks.entity.decoration.ArmorStandDance;
+import de.markusbordihn.glowsticks.entity.decoration.ArmorStandGlowSticks;
 import de.markusbordihn.glowsticks.entity.projectile.GlowStickProjectile;
 import de.markusbordihn.glowsticks.item.GlowStickItem;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
@@ -40,15 +43,19 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ThreadedLevelLightEngine;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -59,6 +66,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
@@ -77,6 +85,7 @@ public class GlowStickTests {
   private static final BlockPos NEIGHBOR_GLOW_STICK_POS = new BlockPos(2, 1, 1);
   private static final BlockPos REDSTONE_POS = new BlockPos(0, 1, 1);
   private static final BlockPos LAMP_POS = new BlockPos(1, 1, 2);
+  private static final BlockPos JUKEBOX_POS = new BlockPos(1, 1, 2);
   private static final BlockPos CHAIN_SOURCE_POS = new BlockPos(2, 1, 0);
   private static final BlockPos CHAIN_START_POS = new BlockPos(1, 1, 0);
   private static final BlockPos CHAIN_MIDDLE_POS = new BlockPos(1, 1, 1);
@@ -718,6 +727,161 @@ public class GlowStickTests {
         && itemStack.getCount() == 2);
   }
 
+  public static void testReplacedGlowStickStaysWaterlogged(GameTestHelper helper) {
+    assertReplacementStaysWaterlogged(helper, getGlowStickBlock());
+  }
+
+  public static void testRecoloredCreativeGlowStickStaysWaterlogged(GameTestHelper helper) {
+    assertReplacementStaysWaterlogged(helper, getBlock("creative_glow_stick_red"));
+  }
+
+  public static void testArmorStandHoldsTwoGlowSticks(GameTestHelper helper) {
+    ArmorStand armorStand = spawnArmorStand(helper);
+    ItemStack itemStack = new ItemStack(getGlowStickBlock().asItem(), 3);
+    GlowStickItem.setAge(itemStack, AGE_BEFORE_PICKUP);
+    Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    player.setItemInHand(InteractionHand.MAIN_HAND, itemStack);
+
+    useOnArmorStand(player, armorStand);
+    GameTestHelpers.assertCondition(
+        helper,
+        "An armor stand did not take the first glow stick into its main hand!",
+        armorStand.showArms()
+            && armorStand.getMainHandItem().is(itemStack.getItem())
+            && armorStand.getOffhandItem().isEmpty());
+
+    useOnArmorStand(player, armorStand);
+    useOnArmorStand(player, armorStand);
+    GameTestHelpers.assertTrue(
+        helper,
+        "An armor stand does not hold exactly two of the three glow sticks!",
+        GlowStickItem.getAge(armorStand.getMainHandItem()) == AGE_BEFORE_PICKUP
+            && armorStand.getMainHandItem().getCount() == 1
+            && armorStand.getOffhandItem().getCount() == 1
+            && itemStack.getCount() == 1);
+  }
+
+  public static void testArmorStandReturnsGlowSticks(GameTestHelper helper) {
+    ArmorStand armorStand = spawnArmorStandWithGlowSticks(helper);
+    Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    player.setShiftKeyDown(true);
+
+    useOnArmorStand(player, armorStand);
+    GameTestHelpers.assertCondition(
+        helper,
+        "An armor stand did not return exactly one glow stick!",
+        player.getMainHandItem().is(getBlock("glow_stick_red").asItem())
+            && player.getMainHandItem().getCount() == 1
+            && armorStand.getOffhandItem().isEmpty()
+            && armorStand.showArms());
+
+    player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+    useOnArmorStand(player, armorStand);
+    GameTestHelpers.assertTrue(
+        helper,
+        "An armor stand without glow sticks did not turn back into a normal one!",
+        player.getMainHandItem().is(getGlowStickBlock().asItem())
+            && armorStand.getMainHandItem().isEmpty()
+            && !armorStand.showArms());
+  }
+
+  public static void testBrokenArmorStandDropsGlowSticks(GameTestHelper helper) {
+    ArmorStand armorStand = spawnArmorStandWithGlowSticks(helper);
+    DamageSource damageSource =
+        helper.getLevel().damageSources().playerAttack(helper.makeMockPlayer(GameType.SURVIVAL));
+    armorStand.hurtServer(helper.getLevel(), damageSource, 1.0F);
+    armorStand.hurtServer(helper.getLevel(), damageSource, 1.0F);
+
+    assertArmorStandDroppedGlowSticks(helper, armorStand);
+  }
+
+  public static void testKilledArmorStandDropsGlowSticks(GameTestHelper helper) {
+    ArmorStand armorStand = spawnArmorStandWithGlowSticks(helper);
+    armorStand.kill(helper.getLevel());
+
+    assertArmorStandDroppedGlowSticks(helper, armorStand);
+  }
+
+  public static void testArmorStandDancesOnlyToMusic(GameTestHelper helper) {
+    ArmorStand armorStand = spawnArmorStandWithGlowSticks(helper);
+    ArmorStand emptyArmorStand =
+        (ArmorStand) helper.spawn(EntityTypes.ARMOR_STAND, NEIGHBOR_GLOW_STICK_POS);
+    JukeboxBlockEntity jukebox = placeJukebox(helper);
+
+    helper
+        .startSequence()
+        .thenExecute(() -> jukebox.setTheItem(new ItemStack(Items.MUSIC_DISC_CAT)))
+        .thenWaitUntil(() -> assertDancing(helper, armorStand, true))
+        .thenExecute(() -> assertDancing(helper, emptyArmorStand, false))
+        .thenExecute(jukebox::popOutTheItem)
+        .thenWaitUntil(() -> assertDancing(helper, armorStand, false))
+        .thenExecute(() -> jukebox.setTheItem(new ItemStack(Items.MUSIC_DISC_CAT)))
+        .thenWaitUntil(() -> assertDancing(helper, armorStand, true))
+        .thenExecute(() -> helper.setBlock(JUKEBOX_POS, Blocks.AIR))
+        .thenWaitUntil(() -> assertDancing(helper, armorStand, false))
+        .thenSucceed();
+  }
+
+  public static void testArmorStandNeedsOnlyMusicAfterSecondGlowStick(GameTestHelper helper) {
+    ArmorStand armorStand = spawnArmorStand(helper);
+    GameTestHelpers.assertCondition(
+        helper,
+        "An empty armor stand already asks for music!",
+        !ArmorStandGlowSticks.needsOnlyMusicAfterNextGlowStick(armorStand));
+
+    Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(getGlowStickBlock().asItem()));
+    useOnArmorStand(player, armorStand);
+    GameTestHelpers.assertCondition(
+        helper,
+        "An armor stand with one glow stick does not ask for music!",
+        ArmorStandGlowSticks.needsOnlyMusicAfterNextGlowStick(armorStand));
+
+    ArmorStandDance.setDancing(armorStand, true);
+    GameTestHelpers.assertTrue(
+        helper,
+        "A dancing armor stand still asks for music!",
+        !ArmorStandGlowSticks.needsOnlyMusicAfterNextGlowStick(armorStand));
+  }
+
+  public static void testLockedArmorStandSlotsKeepTheirGlowSticks(GameTestHelper helper) {
+    ArmorStand armorStand = spawnArmorStand(helper);
+    Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    player.setItemInHand(
+        InteractionHand.MAIN_HAND, new ItemStack(getGlowStickBlock().asItem(), 2));
+    setDisabledSlots(armorStand, 1 << EquipmentSlot.HEAD.getFilterBit(0));
+    useOnArmorStand(player, armorStand);
+
+    setDisabledSlots(
+        armorStand,
+        1 << EquipmentSlot.MAINHAND.getFilterBit(8) | 1 << EquipmentSlot.OFFHAND.getFilterBit(16));
+    useOnArmorStand(player, armorStand);
+    player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+    player.setShiftKeyDown(true);
+    useOnArmorStand(player, armorStand);
+
+    GameTestHelpers.assertTrue(
+        helper,
+        "An armor stand ignored which of its slots are locked!",
+        armorStand.getMainHandItem().is(getGlowStickBlock().asItem())
+            && armorStand.getOffhandItem().isEmpty()
+            && player.getMainHandItem().isEmpty());
+  }
+
+  public static void testLoaderEventGivesGlowStickToArmorStand(
+      GameTestHelper helper, BiConsumer<Player, ArmorStand> loaderInteraction) {
+    ArmorStand armorStand = spawnArmorStand(helper);
+    Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(getGlowStickBlock().asItem()));
+
+    loaderInteraction.accept(player, armorStand);
+    GameTestHelpers.assertTrue(
+        helper,
+        "The loader interaction event does not reach the armor stand glow sticks!",
+        armorStand.getMainHandItem().is(getGlowStickBlock().asItem())
+            && player.getMainHandItem().isEmpty());
+  }
+
   public static void testCreativeRecipeFollowsConfig(GameTestHelper helper) {
     boolean recipeLoaded =
       helper
@@ -833,11 +997,11 @@ public class GlowStickTests {
   // machine load the tick based test timeout ran out before the light thread caught up. Blocking
   // on the future would deadlock: only tryScheduleUpdate() on the server thread lets it run.
   private static void awaitPendingLightUpdates(
-    ThreadedLevelLightEngine lightEngine, BlockPos blockPos) {
+      ThreadedLevelLightEngine lightEngine, BlockPos blockPos) {
     CompletableFuture<?> pendingLightUpdates =
-      lightEngine.waitForPendingTasks(
-        SectionPos.blockToSectionCoord(blockPos.getX()),
-        SectionPos.blockToSectionCoord(blockPos.getZ()));
+        lightEngine.waitForPendingTasks(
+            SectionPos.blockToSectionCoord(blockPos.getX()),
+            SectionPos.blockToSectionCoord(blockPos.getZ()));
     long deadline = System.nanoTime() + LIGHT_UPDATE_TIMEOUT.toNanos();
     while (!pendingLightUpdates.isDone() && System.nanoTime() < deadline) {
       lightEngine.tryScheduleUpdate();
@@ -870,6 +1034,82 @@ public class GlowStickTests {
           InteractionHand.MAIN_HAND,
           new BlockHitResult(
             Vec3.atCenterOf(absolutePos), Direction.UP, absolutePos, false)));
+  }
+
+  private static void assertReplacementStaysWaterlogged(GameTestHelper helper, Block placedBlock) {
+    Block creativeGlowStickBlock = getBlock("creative_glow_stick_white");
+    helper.setBlock(SUPPORT_POS, Blocks.STONE);
+    helper.setBlock(
+        GLOW_STICK_POS,
+        placedBlock.defaultBlockState().setValue(GlowStickBlock.WATERLOGGED, true));
+
+    Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(creativeGlowStickBlock));
+    useOnBlock(helper, player, GLOW_STICK_POS);
+
+    BlockState replacedState = helper.getBlockState(GLOW_STICK_POS);
+    GameTestHelpers.assertTrue(
+        helper,
+        "Replacing a glow stick under water removed the water!",
+        replacedState.is(creativeGlowStickBlock)
+            && replacedState.getFluidState().getType() == Fluids.WATER);
+  }
+
+  private static ArmorStand spawnArmorStand(GameTestHelper helper) {
+    helper.setBlock(SUPPORT_POS, Blocks.STONE);
+    return (ArmorStand) helper.spawn(EntityTypes.ARMOR_STAND, GLOW_STICK_POS);
+  }
+
+  private static ArmorStand spawnArmorStandWithGlowSticks(GameTestHelper helper) {
+    ArmorStand armorStand = spawnArmorStand(helper);
+    Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    for (Block glowStickBlock : List.of(getGlowStickBlock(), getBlock("glow_stick_red"))) {
+      player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(glowStickBlock.asItem()));
+      useOnArmorStand(player, armorStand);
+    }
+
+    return armorStand;
+  }
+
+  private static void useOnArmorStand(Player player, ArmorStand armorStand) {
+    ArmorStandGlowSticks.interact(player, armorStand, InteractionHand.MAIN_HAND);
+  }
+
+  private static void setDisabledSlots(ArmorStand armorStand, int disabledSlots) {
+    TagValueOutput savedArmorStand =
+        TagValueOutput.createWithContext(
+            ProblemReporter.DISCARDING, armorStand.level().registryAccess());
+    armorStand.saveWithoutId(savedArmorStand);
+    CompoundTag entityTag = savedArmorStand.buildResult();
+    entityTag.putInt("DisabledSlots", disabledSlots);
+    armorStand.load(
+        TagValueInput.create(
+            ProblemReporter.DISCARDING, armorStand.level().registryAccess(), entityTag));
+  }
+
+  private static JukeboxBlockEntity placeJukebox(GameTestHelper helper) {
+    helper.setBlock(JUKEBOX_POS, Blocks.JUKEBOX);
+    return helper.getBlockEntity(JUKEBOX_POS, JukeboxBlockEntity.class);
+  }
+
+  private static void assertArmorStandDroppedGlowSticks(
+      GameTestHelper helper, ArmorStand armorStand) {
+    GameTestHelpers.assertTrue(
+        helper,
+        "A destroyed armor stand did not drop exactly the held glow sticks!",
+        armorStand.isRemoved()
+            && countDroppedItems(helper, getGlowStickBlock().asItem()) == 1
+            && countDroppedItems(helper, getBlock("glow_stick_red").asItem()) == 1);
+  }
+
+  private static void assertDancing(
+      GameTestHelper helper, ArmorStand armorStand, boolean expectedDancing) {
+    GameTestHelpers.assertCondition(
+        helper,
+        expectedDancing
+            ? "An armor stand with glow sticks does not dance to the music!"
+            : "An armor stand dances without glow sticks or music!",
+        ArmorStandDance.isDancing(armorStand) == expectedDancing);
   }
 
   private static int countDroppedItems(GameTestHelper helper, Item item) {

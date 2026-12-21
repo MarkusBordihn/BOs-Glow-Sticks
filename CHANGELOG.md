@@ -7,6 +7,14 @@ All notable changes to this project will be documented in this file.
 This change log includes the summarized changes.
 For the full changelog, please go to the [GitHub History][history] instead.
 
+### 7.7.0
+
+- Fixed the game crashing on start.
+- Fixed water disappearing when glow sticks under water are replaced or recolored.
+- Changed the minimum Forge version to 67.0.8.
+- Changed armor stands to take glow sticks one at a time.
+- Added an armor stand easter egg: give it glow sticks and play a jukebox nearby.
+
 ### 7.6.0
 
 - Fixed thrown and falling glow sticks turning flowing water into water source blocks.
@@ -98,4 +106,4 @@ For the full changelog, please go to the [GitHub History][history] instead.
 - First release of reworked Glow Sticks mods for Fabric, Forge and NeoForge.
 - General Code optimizations and improvements.
 
-[history]: https://github.com/MarkusBordihn/BOs-Glow-Sticks/commits/26.3
+[history]: https://github.com/MarkusBordihn/BOs-Glow-Sticks/commits/26.4

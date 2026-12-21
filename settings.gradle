@@ -20,5 +20,5 @@ pluginManagement {
   }
 }
 
-rootProject.name = 'Glow Sticks 26.4'
+rootProject.name = 'Glow Sticks 26.4.1'
 include("Common", "Fabric", "Forge", "NeoForge")
