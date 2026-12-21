@@ -10,6 +10,19 @@ base {
   archivesName = "${mod_id}-neoforge-${minecraft_version}"
 }
 
+// Not part of the mod jar.
+sourceSets {
+  clientTest {
+    java.srcDir project(':Common').file('src/clientTest/java')
+    compileClasspath += main.compileClasspath + main.output
+    runtimeClasspath += main.runtimeClasspath + main.output
+  }
+}
+
+tasks.named('check') {
+  dependsOn 'compileClientTestJava'
+}
+
 runs {
   configureEach {
     systemProperty 'forge.logging.markers', 'REGISTRIES'
@@ -25,6 +38,22 @@ runs {
     configure('client')
     workingDirectory project.file('runs/client2')
     programArguments.addAll '--username', 'guest_player'
+  }
+
+  clientTest {
+    configure('client')
+    workingDirectory project.file('run/clientTest')
+    modSources.add 'glow_sticks_client_test', project.sourceSets.clientTest
+    systemProperty 'glowSticks.clientTest.waitForGuest', "${project.hasProperty('clientTestGuest')}"
+    programArguments.addAll '--width', '1280', '--height', '720'
+  }
+
+  clientTestGuest {
+    configure('client')
+    workingDirectory project.file('run/clientTestGuest')
+    modSources.add 'glow_sticks_client_test', project.sourceSets.clientTest
+    systemProperty 'glowSticks.clientTest.guest', 'true'
+    programArguments.addAll '--username', 'guest_player', '--width', '1280', '--height', '720'
   }
 
   server {
@@ -63,7 +92,7 @@ dependencies {
 }
 
 // NeoGradle compiles the game, but we don't want to add our common code to the game's code
-Spec<Task> notNeoTask = { Task it -> !it.name.startsWith("neo") } as Spec<Task>
+Spec<Task> notNeoTask = { Task it -> !it.name.startsWith("neo") && !it.name.contains('ClientTest') } as Spec<Task>
 
 tasks.withType(JavaCompile).matching(notNeoTask).configureEach {
   source(project(":Common").sourceSets.main.allSource)

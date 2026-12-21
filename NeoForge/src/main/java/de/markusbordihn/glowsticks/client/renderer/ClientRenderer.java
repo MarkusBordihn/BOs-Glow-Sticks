@@ -27,6 +27,7 @@ import de.markusbordihn.glowsticks.item.ModItems;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -104,5 +105,6 @@ public class ClientRenderer {
       event.registerEntityRenderer(
           ModEntity.getGlowStickEntity(glowStickColor).get(), GlowStickProjectileRenderer::new);
     }
+    event.registerEntityRenderer(EntityType.ARMOR_STAND, DancingArmorStandRenderer::new);
   }
 }

@@ -4,6 +4,7 @@ import de.markusbordihn.glowsticks.Constants;
 import de.markusbordihn.glowsticks.item.GlowStickColor;
 import de.markusbordihn.glowsticks.item.GlowStickItem;
 import de.markusbordihn.glowsticks.item.ModItems;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -192,6 +193,61 @@ public class SmokeTest {
   @GameTest(template = "glow_sticks:gametest.3x3x3")
   public void testCreativeGlowStickVariantChangeIsFree(GameTestHelper helper) {
     GlowStickTests.testCreativeGlowStickVariantChangeIsFree(helper);
+  }
+
+  @GameTest(template = "glow_sticks:gametest.3x3x3")
+  public void testReplacedGlowStickStaysWaterlogged(GameTestHelper helper) {
+    GlowStickTests.testReplacedGlowStickStaysWaterlogged(helper);
+  }
+
+  @GameTest(template = "glow_sticks:gametest.3x3x3")
+  public void testRecoloredCreativeGlowStickStaysWaterlogged(GameTestHelper helper) {
+    GlowStickTests.testRecoloredCreativeGlowStickStaysWaterlogged(helper);
+  }
+
+  @GameTest(template = "glow_sticks:gametest.3x3x3")
+  public void testArmorStandHoldsTwoGlowSticks(GameTestHelper helper) {
+    GlowStickTests.testArmorStandHoldsTwoGlowSticks(helper);
+  }
+
+  @GameTest(template = "glow_sticks:gametest.3x3x3")
+  public void testArmorStandReturnsGlowSticks(GameTestHelper helper) {
+    GlowStickTests.testArmorStandReturnsGlowSticks(helper);
+  }
+
+  @GameTest(template = "glow_sticks:gametest.3x3x3")
+  public void testBrokenArmorStandDropsGlowSticks(GameTestHelper helper) {
+    GlowStickTests.testBrokenArmorStandDropsGlowSticks(helper);
+  }
+
+  @GameTest(template = "glow_sticks:gametest.3x3x3")
+  public void testKilledArmorStandDropsGlowSticks(GameTestHelper helper) {
+    GlowStickTests.testKilledArmorStandDropsGlowSticks(helper);
+  }
+
+  @GameTest(template = "glow_sticks:gametest.3x3x3")
+  public void testArmorStandDancesOnlyToMusic(GameTestHelper helper) {
+    GlowStickTests.testArmorStandDancesOnlyToMusic(helper);
+  }
+
+  @GameTest(template = "glow_sticks:gametest.3x3x3")
+  public void testArmorStandNeedsOnlyMusicAfterSecondGlowStick(GameTestHelper helper) {
+    GlowStickTests.testArmorStandNeedsOnlyMusicAfterSecondGlowStick(helper);
+  }
+
+  @GameTest(template = "glow_sticks:gametest.3x3x3")
+  public void testLockedArmorStandSlotsKeepTheirGlowSticks(GameTestHelper helper) {
+    GlowStickTests.testLockedArmorStandSlotsKeepTheirGlowSticks(helper);
+  }
+
+  @GameTest(template = "glow_sticks:gametest.3x3x3")
+  public void testLoaderEventGivesGlowStickToArmorStand(GameTestHelper helper) {
+    GlowStickTests.testLoaderEventGivesGlowStickToArmorStand(
+        helper,
+        (player, armorStand) ->
+            UseEntityCallback.EVENT
+                .invoker()
+                .interact(player, player.level(), InteractionHand.MAIN_HAND, armorStand, null));
   }
 
   @GameTest(template = "glow_sticks:gametest.3x3x3")
