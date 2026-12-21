@@ -51,5 +51,6 @@ public class EntityRenderer {
         event.registerEntityRenderer(glowStickEntity.get(), GlowStickProjectileRenderer::new);
       }
     }
+    event.registerEntityRenderer(EntityType.ARMOR_STAND, DancingArmorStandRenderer::new);
   }
 }

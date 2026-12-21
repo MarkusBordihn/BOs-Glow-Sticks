@@ -29,6 +29,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.world.entity.EntityType;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -52,6 +53,7 @@ public class ClientRenderer {
       EntityRendererRegistry.register(
         ModEntity.getGlowStickEntity(glowStickColor), GlowStickProjectileRenderer::new);
     }
+    EntityRendererRegistry.register(EntityType.ARMOR_STAND, DancingArmorStandRenderer::new);
   }
 
   private static void registerBlockRenderLayers() {

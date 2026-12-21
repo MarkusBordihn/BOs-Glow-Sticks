@@ -15,6 +15,19 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+// Not part of the mod jar.
+sourceSets {
+  clientTest {
+    java.srcDir project(':Common').file('src/clientTest/java')
+    compileClasspath += main.compileClasspath + main.output
+    runtimeClasspath += main.runtimeClasspath + main.output
+  }
+}
+
+tasks.named('check') {
+  dependsOn 'compileClientTestJava'
+}
+
 minecraft {
   mappings channel: 'official', version: "${project.minecraft_version}"
 
@@ -31,6 +44,20 @@ minecraft {
 
     client {
       workingDir = project.file('run/client')
+    }
+
+    ['clientTest', 'clientTestGuest'].each { runName ->
+      // ForgeGradle 7 only knows the launch arguments of the run names defined by Forge.
+      register(runName) {
+        mainClass = 'net.minecraftforge.bootstrap.ForgeBootstrap'
+        workingDir = project.file("run/${runName}")
+        systemProperty 'glowSticks.clientTest.guest', "${runName == 'clientTestGuest'}"
+        systemProperty 'glowSticks.clientTest.waitForGuest', "${project.hasProperty('clientTestGuest')}"
+        args '--gameDir', '.', '--launchTarget', 'forge_userdev_client', '--version', 'MOD_DEV'
+        args '--assetIndex', '{asset_index}', '--assetsDir', '{assets_root}'
+        args '--username', runName == 'clientTestGuest' ? 'guest_player' : 'host_player'
+        args '--width', '1280', '--height', '720'
+      }
     }
 
     server {
@@ -99,7 +126,11 @@ dependencies {
   implementation('net.sf.jopt-simple:jopt-simple:5.0.4') { version { strictly '5.0.4' } }
 }
 
-tasks.withType(JavaCompile).configureEach {
+tasks.matching { it.name in ['runClientTest', 'runClientTestGuest'] }.configureEach {
+  classpath sourceSets.clientTest.output
+}
+
+tasks.withType(JavaCompile).matching { it.name != 'compileClientTestJava' }.configureEach {
   source(project(":Common").sourceSets.main.allSource)
 }
 
