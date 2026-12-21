@@ -4,6 +4,7 @@ import de.markusbordihn.glowsticks.Constants;
 import de.markusbordihn.glowsticks.item.GlowStickColor;
 import de.markusbordihn.glowsticks.item.GlowStickItem;
 import de.markusbordihn.glowsticks.item.ModItems;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -233,6 +234,61 @@ public class SmokeTest {
         InteractionHand.MAIN_HAND,
         new ItemStack(glowStickItem),
         crackingStack));
+  }
+
+  @GameTest(structure = STRUCTURE, maxTicks = MAX_TICKS)
+  public void testReplacedGlowStickStaysWaterlogged(GameTestHelper helper) {
+    GlowStickTests.testReplacedGlowStickStaysWaterlogged(helper);
+  }
+
+  @GameTest(structure = STRUCTURE, maxTicks = MAX_TICKS)
+  public void testRecoloredCreativeGlowStickStaysWaterlogged(GameTestHelper helper) {
+    GlowStickTests.testRecoloredCreativeGlowStickStaysWaterlogged(helper);
+  }
+
+  @GameTest(structure = STRUCTURE, maxTicks = MAX_TICKS)
+  public void testArmorStandHoldsTwoGlowSticks(GameTestHelper helper) {
+    GlowStickTests.testArmorStandHoldsTwoGlowSticks(helper);
+  }
+
+  @GameTest(structure = STRUCTURE, maxTicks = MAX_TICKS)
+  public void testArmorStandReturnsGlowSticks(GameTestHelper helper) {
+    GlowStickTests.testArmorStandReturnsGlowSticks(helper);
+  }
+
+  @GameTest(structure = STRUCTURE, maxTicks = MAX_TICKS)
+  public void testBrokenArmorStandDropsGlowSticks(GameTestHelper helper) {
+    GlowStickTests.testBrokenArmorStandDropsGlowSticks(helper);
+  }
+
+  @GameTest(structure = STRUCTURE, maxTicks = MAX_TICKS)
+  public void testKilledArmorStandDropsGlowSticks(GameTestHelper helper) {
+    GlowStickTests.testKilledArmorStandDropsGlowSticks(helper);
+  }
+
+  @GameTest(structure = STRUCTURE, maxTicks = MAX_TICKS)
+  public void testArmorStandDancesOnlyToMusic(GameTestHelper helper) {
+    GlowStickTests.testArmorStandDancesOnlyToMusic(helper);
+  }
+
+  @GameTest(structure = STRUCTURE, maxTicks = MAX_TICKS)
+  public void testArmorStandNeedsOnlyMusicAfterSecondGlowStick(GameTestHelper helper) {
+    GlowStickTests.testArmorStandNeedsOnlyMusicAfterSecondGlowStick(helper);
+  }
+
+  @GameTest(structure = STRUCTURE, maxTicks = MAX_TICKS)
+  public void testLockedArmorStandSlotsKeepTheirGlowSticks(GameTestHelper helper) {
+    GlowStickTests.testLockedArmorStandSlotsKeepTheirGlowSticks(helper);
+  }
+
+  @GameTest(structure = STRUCTURE, maxTicks = MAX_TICKS)
+  public void testLoaderEventGivesGlowStickToArmorStand(GameTestHelper helper) {
+    GlowStickTests.testLoaderEventGivesGlowStickToArmorStand(
+        helper,
+        (player, armorStand) ->
+            UseEntityCallback.EVENT
+                .invoker()
+                .interact(player, player.level(), InteractionHand.MAIN_HAND, armorStand, null));
   }
 
   @GameTest(structure = STRUCTURE, maxTicks = MAX_TICKS)

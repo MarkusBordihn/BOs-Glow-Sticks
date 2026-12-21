@@ -29,6 +29,7 @@ import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockColorRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.color.block.BlockTintSources;
+import net.minecraft.world.entity.EntityType;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -51,6 +52,7 @@ public class ClientRenderer {
       EntityRendererRegistry.register(
         ModEntity.getGlowStickEntity(glowStickColor), GlowStickProjectileRenderer::new);
     }
+    EntityRendererRegistry.register(EntityType.ARMOR_STAND, DancingArmorStandRenderer::new);
   }
 
   public static void registerColorHandlers() {

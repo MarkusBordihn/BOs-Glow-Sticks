@@ -9,6 +9,19 @@ base {
   archivesName = "${mod_id}-neoforge-${minecraft_version}"
 }
 
+// Not part of the mod jar.
+sourceSets {
+  clientTest {
+    java.srcDir project(':Common').file('src/clientTest/java')
+    compileClasspath += main.compileClasspath + main.output
+    runtimeClasspath += main.runtimeClasspath + main.output
+  }
+}
+
+tasks.named('check') {
+  dependsOn 'compileClientTestJava'
+}
+
 neoForge {
   version = project.neoforge_version
 
@@ -16,10 +29,20 @@ neoForge {
     file('src/main/resources/META-INF/accesstransformer.cfg')
   }
 
+  mods {
+    "${project.mod_id}" {
+      sourceSet sourceSets.main
+    }
+    glow_sticks_client_test {
+      sourceSet sourceSets.clientTest
+    }
+  }
+
   runs {
     configureEach {
       systemProperty 'forge.logging.markers', 'REGISTRIES'
       logLevel = org.slf4j.event.Level.DEBUG
+      loadedMods = [mods."${project.mod_id}"]
     }
 
     client {
@@ -45,11 +68,23 @@ neoForge {
       type = 'gameTestServer'
       systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
     }
-  }
 
-  mods {
-    "${project.mod_id}" {
-      sourceSet sourceSets.main
+    clientTest {
+      client()
+      sourceSet = sourceSets.clientTest
+      loadedMods = [mods."${project.mod_id}", mods.glow_sticks_client_test]
+      gameDirectory = project.file('run/clientTest')
+      systemProperty 'glowSticks.clientTest.waitForGuest', "${project.hasProperty('clientTestGuest')}"
+      programArguments.addAll '--width', '1280', '--height', '720'
+    }
+
+    clientTestGuest {
+      client()
+      sourceSet = sourceSets.clientTest
+      loadedMods = [mods."${project.mod_id}", mods.glow_sticks_client_test]
+      gameDirectory = project.file('run/clientTestGuest')
+      systemProperty 'glowSticks.clientTest.guest', 'true'
+      programArguments.addAll '--username', 'guest_player', '--width', '1280', '--height', '720'
     }
   }
 }

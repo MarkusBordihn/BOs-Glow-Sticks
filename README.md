@@ -18,12 +18,12 @@
 
 Glow Sticks adds throwable and placeable light sources for Minecraft.
 
-Craft glow sticks in all 16 dye colors, throw them into caves or water, place permanent creative
-versions in builds, and use matching glow sticks as simple waypoints while exploring.
+Craft glow sticks in 32 colors, throw them into caves or water, place permanent creative versions in
+builds, and use matching glow sticks as simple waypoints while exploring.
 
 ## ✨ Features
 
-- 16 glow stick colors
+- 32 glow stick colors
 - Temporary glow sticks that can be activated, thrown, and placed
 - Permanent creative glow sticks for decorative lighting
 - Land and underwater usage without separate items
@@ -42,7 +42,8 @@ versions in builds, and use matching glow sticks as simple waypoints while explo
 
 The mod accepts `glow berries`, `glow ink sacs`, `glow lichen`, and `glowstone dust` as glowing
 ingredients.  
-Colored glow sticks use matching stained glass. The white glow stick uses normal glass.
+Glow sticks in the 16 dye colors use matching stained glass. The white glow stick uses normal glass.  
+The 16 additional colors need two different colors of stained glass.
 
 ## ✨ Highlights
 
