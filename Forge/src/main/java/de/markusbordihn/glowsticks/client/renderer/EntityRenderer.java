@@ -45,13 +45,12 @@ public class EntityRenderer {
   public static void registerRenderers(BusGroup modBusGroup) {
     log.info("{} Entity Renderer ...", Constants.LOG_REGISTER_PREFIX);
 
-    EntityRendererProvider<GlowStickProjectile> glowStickRenderer =
-      GlowStickProjectileRenderer::new;
     for (GlowStickColor glowStickColor : GlowStickColor.values()) {
       RegistryObject<EntityType<GlowStickProjectile>> glowStickEntity =
         ModEntity.getGlowStickEntity(glowStickColor);
       if (glowStickEntity != null) {
-        ENTITY_RENDERERS.register(glowStickEntity.getId().getPath(), () -> glowStickRenderer);
+        ENTITY_RENDERERS.register(
+          glowStickEntity.getId().getPath(), GlowStickProjectileRenderer::createProvider);
       }
     }
     ENTITY_RENDERERS.register(modBusGroup);

@@ -25,7 +25,9 @@
       "de.markusbordihn.glowsticks.gametest.SmokeTest"
     ]
   },
-  "mixins": [],
+  "mixins": [
+    "glow_sticks.mixins.json"
+  ],
   "accessWidener": "glowsticks.accesswidener",
   "depends": {
     "fabricloader": "${fabric_loader_version_range}",

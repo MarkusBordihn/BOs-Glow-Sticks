@@ -72,7 +72,8 @@ public class ClientRenderer {
       DeferredHolder<EntityType<?>, EntityType<GlowStickProjectile>> glowStickEntity =
         ModEntity.getGlowStickEntity(glowStickColor);
       if (glowStickEntity != null) {
-        ENTITY_RENDERERS.registerRenderer(glowStickEntity, GlowStickProjectileRenderer::new);
+        ENTITY_RENDERERS.registerRenderer(
+          glowStickEntity, GlowStickProjectileRenderer.createProvider());
       }
     }
     ENTITY_RENDERERS.register(modEventBus);

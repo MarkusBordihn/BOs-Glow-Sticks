@@ -45,6 +45,16 @@ public class GlowStickProjectileRenderer
     this.itemModelResolver = context.getItemModelResolver();
   }
 
+  // MappedRegistry.register rejects a shared method reference instance under a second key.
+  public static EntityRendererProvider<GlowStickProjectile> createProvider() {
+    return new EntityRendererProvider<>() {
+      @Override
+      public EntityRenderer<GlowStickProjectile, ?> create(EntityRendererProvider.Context context) {
+        return new GlowStickProjectileRenderer(context);
+      }
+    };
+  }
+
   @Override
   protected int getBlockLightLevel(GlowStickProjectile entity, BlockPos blockPos) {
     return SELF_LIT_BLOCK_LIGHT;
