@@ -149,7 +149,9 @@ public class CreativeGlowStickItem extends Item {
         this.blockSupplier
             .get()
             .defaultBlockState()
-            .setValue(GlowStickBlock.FACING, existingState.getValue(GlowStickBlock.FACING));
+            .setValue(GlowStickBlock.FACING, existingState.getValue(GlowStickBlock.FACING))
+            .setValue(
+                GlowStickBlock.WATERLOGGED, existingState.getValue(GlowStickBlock.WATERLOGGED));
 
     if (existingState.hasProperty(CreativeGlowStickBlock.VARIANT)
         && proposedState.hasProperty(CreativeGlowStickBlock.VARIANT)) {

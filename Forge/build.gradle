@@ -11,6 +11,20 @@ apply plugin: 'net.minecraftforge.gradle'
 archivesBaseName = "${mod_id}-forge-${minecraft_version}"
 
 println('Java: ' + System.getProperty('java.version') + ' JVM: ' + System.getProperty('java.vm.version') + '(' + System.getProperty('java.vendor') + ') Arch: ' + System.getProperty('os.arch'))
+
+// Not part of the mod jar.
+sourceSets {
+  clientTest {
+    java.srcDir project(':Common').file('src/clientTest/java')
+    compileClasspath += main.compileClasspath + main.output
+    runtimeClasspath += main.runtimeClasspath + main.output
+  }
+}
+
+tasks.named('check') {
+  dependsOn 'compileClientTestJava'
+}
+
 minecraft {
   mappings channel: 'official', version: "${project.minecraft_version}"
   // makeObfSourceJar = false // an Srg named sources jar is made by default. uncomment this to disable.
@@ -23,7 +37,6 @@ minecraft {
   // Run configurations
   runs {
     client {
-      jvmArgs "-XX:+AllowEnhancedClassRedefinition"
       workingDirectory project.file('run/client')
       property 'forge.logging.markers', 'REGISTRIES'
       property 'forge.logging.console.level', 'debug'
@@ -46,8 +59,27 @@ minecraft {
       args '--username', 'guest_player'
     }
 
+    clientTest {
+      parent minecraft.runs.client
+      workingDirectory project.file('run/clientTest')
+      property 'glowSticks.clientTest.waitForGuest', "${project.hasProperty('clientTestGuest')}"
+      args '--width', '1280', '--height', '720'
+
+      mods {
+        glow_sticks_client_test {
+          source sourceSets.clientTest
+        }
+      }
+    }
+
+    clientTestGuest {
+      parent minecraft.runs.clientTest
+      workingDirectory project.file('run/clientTestGuest')
+      property 'glowSticks.clientTest.guest', 'true'
+      args '--username', 'guest_player'
+    }
+
     server {
-      jvmArgs "-XX:+AllowEnhancedClassRedefinition"
       workingDirectory project.file('run/server')
       property 'forge.logging.markers', 'REGISTRIES'
       property 'forge.logging.console.level', 'debug'
@@ -118,7 +150,7 @@ dependencies {
   }
 }
 
-tasks.withType(JavaCompile).configureEach {
+tasks.withType(JavaCompile).matching { it.name != 'compileClientTestJava' }.configureEach {
   source(project(":Common").sourceSets.main.allSource)
 }
 

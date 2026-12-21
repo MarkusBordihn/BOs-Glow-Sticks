@@ -34,6 +34,19 @@ dependencies {
   }
 }
 
+// Not part of the mod jar.
+sourceSets {
+  clientTest {
+    java.srcDir project(':Common').file('src/clientTest/java')
+    compileClasspath += main.compileClasspath + main.output
+    runtimeClasspath += main.runtimeClasspath + main.output
+  }
+}
+
+tasks.named('check') {
+  dependsOn 'compileClientTestJava'
+}
+
 loom {
   // Access Widener
   if (file("src/main/resources/${mod_namespace}.accesswidener").exists()) {
@@ -62,6 +75,21 @@ loom {
       ideConfigGenerated(true)
       runDir("run")
     }
+    clientTest {
+      client()
+      setConfigName("Fabric Client Test")
+      source(sourceSets.clientTest)
+      property("glowSticks.clientTest.waitForGuest", "${project.hasProperty('clientTestGuest')}")
+      programArgs("--width", "1280", "--height", "720")
+      runDir("run/clientTest")
+    }
+    clientTestGuest {
+      inherit(clientTest)
+      setConfigName("Fabric Client Test Guest")
+      property("glowSticks.clientTest.guest", "true")
+      programArgs("--username", "guest_player")
+      runDir("run/clientTestGuest")
+    }
     gameTest {
       server()
       name "Game Test"
@@ -79,7 +107,7 @@ processResources {
   }
 }
 
-tasks.withType(JavaCompile).configureEach {
+tasks.withType(JavaCompile).matching { it.name != 'compileClientTestJava' }.configureEach {
   source(project(":Common").sourceSets.main.allSource)
 }
 

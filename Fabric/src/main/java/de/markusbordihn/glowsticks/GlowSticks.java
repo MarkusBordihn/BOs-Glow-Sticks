@@ -3,6 +3,7 @@ package de.markusbordihn.glowsticks;
 import de.markusbordihn.glowsticks.block.ModBlocks;
 import de.markusbordihn.glowsticks.config.Config;
 import de.markusbordihn.glowsticks.crafting.CreativeRecipeCondition;
+import de.markusbordihn.glowsticks.entity.ArmorStandEvents;
 import de.markusbordihn.glowsticks.entity.ModEntity;
 import de.markusbordihn.glowsticks.item.ModItems;
 import de.markusbordihn.glowsticks.tabs.ModTabs;
@@ -39,6 +40,7 @@ public class GlowSticks implements ModInitializer {
 
     log.info("{} Entities ...", Constants.LOG_REGISTER_PREFIX);
     ModEntity.registerEntities();
+    ArmorStandEvents.registerEvents();
 
     log.info("{} Creative Mode Tabs ...", Constants.LOG_REGISTER_PREFIX);
     ModTabs.registerModTabs();
