@@ -125,6 +125,12 @@ public final class ModGameTests {
     TEST_FUNCTIONS.register(
       "armor_stand_dances_only_to_music", () -> GlowStickTests::testArmorStandDancesOnlyToMusic);
     TEST_FUNCTIONS.register(
+        "armor_stand_light_lasts_while_holding_glow_sticks",
+        () -> GlowStickTests::testArmorStandLightLastsWhileHoldingGlowSticks);
+    TEST_FUNCTIONS.register(
+        "marker_armor_stand_light_does_not_flicker",
+        () -> GlowStickTests::testMarkerArmorStandLightDoesNotFlicker);
+    TEST_FUNCTIONS.register(
         "armor_stand_needs_only_music_after_second_glow_stick",
         () -> GlowStickTests::testArmorStandNeedsOnlyMusicAfterSecondGlowStick);
     TEST_FUNCTIONS.register(

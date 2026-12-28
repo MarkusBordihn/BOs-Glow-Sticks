@@ -24,6 +24,7 @@ import de.markusbordihn.glowsticks.item.CreativeGlowStickItem;
 import de.markusbordihn.glowsticks.item.GlowStickItem;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -96,6 +97,9 @@ public class ArmorStandGlowSticks {
       glowStick = itemStack.split(1);
     }
     armorStand.setItemSlot(freeSlot, glowStick);
+    if (armorStand.level() instanceof ServerLevel serverLevel) {
+      ArmorStandLight.placeLight(serverLevel, armorStand);
+    }
     return InteractionResult.SUCCESS_SERVER;
   }
 

@@ -124,6 +124,12 @@ tasks.named("processResources", ProcessResources) {
   }
 }
 
+tasks.named("jar", Jar) {
+  manifest {
+    attributes("Implementation-Version": "${project.version}")
+  }
+}
+
 tasks.withType(Test).configureEach {
   minHeapSize = "512m"
   maxHeapSize = "2g"

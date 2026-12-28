@@ -137,6 +137,12 @@ public final class ModGameTests {
       "killed_armor_stand_drops_glow_sticks", GlowStickTests::testKilledArmorStandDropsGlowSticks);
     register("armor_stand_dances_only_to_music", GlowStickTests::testArmorStandDancesOnlyToMusic);
     register(
+        "armor_stand_light_lasts_while_holding_glow_sticks",
+        GlowStickTests::testArmorStandLightLastsWhileHoldingGlowSticks);
+    register(
+        "marker_armor_stand_light_does_not_flicker",
+        GlowStickTests::testMarkerArmorStandLightDoesNotFlicker);
+    register(
         "armor_stand_needs_only_music_after_second_glow_stick",
         GlowStickTests::testArmorStandNeedsOnlyMusicAfterSecondGlowStick);
     register(
