@@ -24,6 +24,7 @@ import de.markusbordihn.glowsticks.item.GlowStickItem;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperty;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
@@ -39,7 +40,7 @@ public class GlowStickActivated implements ConditionalItemModelProperty {
     LivingEntity livingEntity,
     int i,
     ItemDisplayContext itemDisplayContext) {
-    return GlowStickItem.isActivated(itemStack);
+    return GlowStickItem.isActivated(itemStack) || livingEntity instanceof ArmorStand;
   }
 
   @Override
