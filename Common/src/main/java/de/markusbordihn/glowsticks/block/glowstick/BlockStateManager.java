@@ -147,7 +147,10 @@ public class BlockStateManager {
 
     int currentAge = blockState.getValue(GlowStickBlock.LEVEL);
     if (currentAge >= MAX_AGE) {
-      serverLevel.destroyBlock(blockPos, GlowSticksConfig.glowStickDropsOnDespawn);
+      if (GlowSticksConfig.glowStickDropsOnDespawn) {
+        Block.dropResources(withAge(blockState, 0), serverLevel, blockPos);
+      }
+      serverLevel.destroyBlock(blockPos, false);
       return;
     }
 
