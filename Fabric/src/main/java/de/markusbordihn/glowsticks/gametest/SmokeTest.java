@@ -231,6 +231,16 @@ public class SmokeTest {
   }
 
   @GameTest(template = "glow_sticks:gametest.3x3x3")
+  public void testArmorStandLightLastsWhileHoldingGlowSticks(GameTestHelper helper) {
+    GlowStickTests.testArmorStandLightLastsWhileHoldingGlowSticks(helper);
+  }
+
+  @GameTest(template = "glow_sticks:gametest.3x3x3")
+  public void testMarkerArmorStandLightDoesNotFlicker(GameTestHelper helper) {
+    GlowStickTests.testMarkerArmorStandLightDoesNotFlicker(helper);
+  }
+
+  @GameTest(template = "glow_sticks:gametest.3x3x3")
   public void testArmorStandNeedsOnlyMusicAfterSecondGlowStick(GameTestHelper helper) {
     GlowStickTests.testArmorStandNeedsOnlyMusicAfterSecondGlowStick(helper);
   }

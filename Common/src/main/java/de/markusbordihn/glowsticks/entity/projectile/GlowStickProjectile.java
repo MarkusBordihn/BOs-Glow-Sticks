@@ -21,10 +21,12 @@ package de.markusbordihn.glowsticks.entity.projectile;
 
 import de.markusbordihn.glowsticks.block.GlowStickBlock;
 import de.markusbordihn.glowsticks.block.GlowStickLightBlock;
+import de.markusbordihn.glowsticks.block.glowstick.BlockStateManager;
 import de.markusbordihn.glowsticks.block.glowstick.LavaInteraction;
 import de.markusbordihn.glowsticks.block.glowstick.PlacementSounds;
 import de.markusbordihn.glowsticks.block.glowstick.RedstoneCapable;
 import de.markusbordihn.glowsticks.item.GlowStickColor;
+import de.markusbordihn.glowsticks.item.GlowStickItem;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -141,13 +143,15 @@ public class GlowStickProjectile extends ThrowableItemProjectile {
   }
 
   private void dropDefaultItem(final Level level, final BlockPos blockPos) {
+    ItemStack droppedStack = new ItemStack(this.getDefaultItem());
+    GlowStickItem.setAge(droppedStack, GlowStickItem.getAge(this.getItem()));
     ItemEntity droppedItem =
         new ItemEntity(
             level,
             blockPos.getX() + 0.5,
             blockPos.getY() + 0.5,
             blockPos.getZ() + 0.5,
-            new ItemStack(this.getDefaultItem()));
+            droppedStack);
 
     droppedItem.setDeltaMovement(
         (level.random.nextFloat() - 0.5F) * 0.3F, 0.25F, (level.random.nextFloat() - 0.5F) * 0.3F);
@@ -202,16 +206,18 @@ public class GlowStickProjectile extends ThrowableItemProjectile {
 
   private void placeGlowStick(BlockPos placePos, BlockState targetState) {
     PlacementSounds.playPlacementSound(this.level(), placePos, targetState, this.random);
+    BlockState placedState =
+        this.defaultBlock
+            .get()
+            .defaultBlockState()
+            .setValue(HorizontalDirectionalBlock.FACING, this.defaultDirection)
+            .setValue(
+                GlowStickBlock.WATERLOGGED,
+                targetState.getFluidState().isSourceOfType(Fluids.WATER));
     this.level()
         .setBlockAndUpdate(
             placePos,
-            this.defaultBlock
-                .get()
-                .defaultBlockState()
-                .setValue(HorizontalDirectionalBlock.FACING, this.defaultDirection)
-                .setValue(
-                    GlowStickBlock.WATERLOGGED,
-                    targetState.getFluidState().isSourceOfType(Fluids.WATER)));
+            BlockStateManager.withAge(placedState, GlowStickItem.getAge(this.getItem())));
     RedstoneCapable.recomputeChain(this.level(), placePos);
   }
 

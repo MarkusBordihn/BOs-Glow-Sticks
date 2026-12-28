@@ -25,6 +25,7 @@ import de.markusbordihn.glowsticks.item.GlowStickItem;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
 
 public class GlowStickItemProperties {
@@ -43,6 +44,8 @@ public class GlowStickItemProperties {
 
   public static float getActivated(
       ItemStack itemStack, ClientLevel clientLevel, LivingEntity livingEntity, int seed) {
-    return GlowStickItem.isActivated(itemStack) ? 1.0F : 0.0F;
+    boolean looksActivated =
+        GlowStickItem.isActivated(itemStack) || livingEntity instanceof ArmorStand;
+    return looksActivated ? 1.0F : 0.0F;
   }
 }
