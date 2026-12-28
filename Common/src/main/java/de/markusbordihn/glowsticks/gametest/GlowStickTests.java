@@ -36,6 +36,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
@@ -98,6 +99,7 @@ public class GlowStickTests {
     new BlockPos(1, 1, 2)
   };
   private static final int AGE_BEFORE_PICKUP = 5;
+  private static final int ARMOR_STAND_LIGHT_CHECK_TICKS = 30;
   private static final Duration LIGHT_UPDATE_TIMEOUT = Duration.ofSeconds(5);
 
   protected GlowStickTests() {
@@ -105,7 +107,10 @@ public class GlowStickTests {
 
   public static void testGlowStickBreakDropsItem(GameTestHelper helper) {
     Block glowStickBlock = getGlowStickBlock();
-    placeGlowStick(helper, glowStickBlock);
+    placeSupportedGlowStick(
+      helper,
+      GLOW_STICK_POS,
+      BlockStateManager.withAge(glowStickBlock.defaultBlockState(), AGE_BEFORE_PICKUP));
 
     BlockPos absolutePos = helper.absolutePos(GLOW_STICK_POS);
     List<ItemStack> drops =
@@ -113,8 +118,10 @@ public class GlowStickTests {
 
     GameTestHelpers.assertTrue(
       helper,
-      "Broken glow stick did not drop its item!",
-      drops.size() == 1 && drops.get(0).is(glowStickBlock.asItem()));
+      "Broken glow stick did not drop its item with its remaining lifetime!",
+      drops.size() == 1
+        && drops.get(0).is(glowStickBlock.asItem())
+        && GlowStickItem.getAge(drops.get(0)) == AGE_BEFORE_PICKUP);
   }
 
   public static void testGlowStickDespawnScheduled(GameTestHelper helper) {
@@ -203,8 +210,8 @@ public class GlowStickTests {
           helper.getBlockState(GLOW_STICK_POS).isAir());
         GameTestHelpers.assertTrue(
           helper,
-          "Faded glow stick did not drop its item although drops are enabled!",
-          countDroppedItems(helper, glowStickBlock.asItem()) > 0);
+          "Faded glow stick did not drop a fresh item although drops are enabled!",
+          findDroppedAge(helper, glowStickBlock.asItem()) == 0);
       });
   }
 
@@ -576,16 +583,17 @@ public class GlowStickTests {
     Block glowStickBlock = getGlowStickBlock();
     helper.setBlock(SUPPORT_POS, Blocks.STONE);
     helper.setBlock(GLOW_STICK_POS, Blocks.TORCH);
-    spawnFallingGlowStickProjectile(helper);
+    spawnFallingGlowStickProjectile(helper).setItem(createAgedGlowStick());
 
     helper.runAfterDelay(
       20,
       () ->
         GameTestHelpers.assertTrue(
           helper,
-          "A thrown glow stick replaced a torch instead of dropping as an item!",
+          "A thrown glow stick did not drop next to a torch with its remaining lifetime!",
           helper.getBlockState(GLOW_STICK_POS).is(Blocks.TORCH)
-            && countDroppedItems(helper, glowStickBlock.asItem()) == 1));
+            && countDroppedItems(helper, glowStickBlock.asItem()) == 1
+            && findDroppedAge(helper, glowStickBlock.asItem()) == AGE_BEFORE_PICKUP));
   }
 
   public static void testThrownGlowStickRespectsAdventureMode(GameTestHelper helper) {
@@ -615,6 +623,7 @@ public class GlowStickTests {
     TagValueOutput savedProjectile =
       TagValueOutput.createWithContext(
         ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
+    thrownProjectile.setItem(createAgedGlowStick());
     thrownProjectile.saveWithoutId(savedProjectile);
 
     Entity reloadedProjectile =
@@ -634,8 +643,9 @@ public class GlowStickTests {
         BlockState landedState = helper.getBlockState(GLOW_STICK_POS);
         GameTestHelpers.assertTrue(
           helper,
-          "A reloaded glow stick projectile lost the facing of its thrower!",
+          "A reloaded glow stick projectile lost its facing or its remaining lifetime!",
           landedState.is(getGlowStickBlock())
+            && BlockStateManager.getAge(landedState) == AGE_BEFORE_PICKUP
             && landedState.getValue(GlowStickBlock.FACING)
             == thrower.getDirection().getOpposite());
       });
@@ -809,6 +819,37 @@ public class GlowStickTests {
         .thenWaitUntil(() -> assertDancing(helper, armorStand, true))
         .thenExecute(() -> helper.setBlock(JUKEBOX_POS, Blocks.AIR))
         .thenWaitUntil(() -> assertDancing(helper, armorStand, false))
+        .thenSucceed();
+  }
+
+  public static void testArmorStandLightLastsWhileHoldingGlowSticks(GameTestHelper helper) {
+    ArmorStand armorStand = spawnArmorStandWithGlowSticks(helper);
+
+    helper
+        .startSequence()
+        .thenWaitUntil(() -> assertArmorStandLight(helper, UPPER_GLOW_STICK_POS, true))
+        .thenExecuteFor(
+            ARMOR_STAND_LIGHT_CHECK_TICKS,
+            () -> assertArmorStandLight(helper, UPPER_GLOW_STICK_POS, true))
+        .thenExecute(
+            () -> {
+              armorStand.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+              armorStand.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+            })
+        .thenWaitUntil(() -> assertArmorStandLight(helper, UPPER_GLOW_STICK_POS, false))
+        .thenSucceed();
+  }
+
+  public static void testMarkerArmorStandLightDoesNotFlicker(GameTestHelper helper) {
+    ArmorStand armorStand = spawnArmorStandWithGlowSticks(helper);
+    editSavedData(armorStand, entityTag -> entityTag.putBoolean("Marker", true));
+
+    helper
+        .startSequence()
+        .thenWaitUntil(() -> assertArmorStandLight(helper, GLOW_STICK_POS, true))
+        .thenExecuteFor(
+            ARMOR_STAND_LIGHT_CHECK_TICKS,
+            () -> assertArmorStandLight(helper, GLOW_STICK_POS, true))
         .thenSucceed();
   }
 
@@ -1073,12 +1114,16 @@ public class GlowStickTests {
   }
 
   private static void setDisabledSlots(ArmorStand armorStand, int disabledSlots) {
+    editSavedData(armorStand, entityTag -> entityTag.putInt("DisabledSlots", disabledSlots));
+  }
+
+  private static void editSavedData(ArmorStand armorStand, Consumer<CompoundTag> tagEditor) {
     TagValueOutput savedArmorStand =
         TagValueOutput.createWithContext(
             ProblemReporter.DISCARDING, armorStand.level().registryAccess());
     armorStand.saveWithoutId(savedArmorStand);
     CompoundTag entityTag = savedArmorStand.buildResult();
-    entityTag.putInt("DisabledSlots", disabledSlots);
+    tagEditor.accept(entityTag);
     armorStand.load(
         TagValueInput.create(
             ProblemReporter.DISCARDING, armorStand.level().registryAccess(), entityTag));
@@ -1109,6 +1154,16 @@ public class GlowStickTests {
         ArmorStandDance.isDancing(armorStand) == expectedDancing);
   }
 
+  private static void assertArmorStandLight(
+      GameTestHelper helper, BlockPos lightPos, boolean expectedLight) {
+    GameTestHelpers.assertCondition(
+        helper,
+        expectedLight
+            ? "An armor stand with glow sticks does not light up its surroundings!"
+            : "An armor stand without glow sticks leaves its light behind!",
+        helper.getBlockState(lightPos).is(getBlock("glow_stick_light")) == expectedLight);
+  }
+
   private static int countDroppedItems(GameTestHelper helper, Item item) {
     AABB searchArea = new AABB(helper.absolutePos(GLOW_STICK_POS)).inflate(3.0);
     int count = 0;
@@ -1120,6 +1175,22 @@ public class GlowStickTests {
     }
 
     return count;
+  }
+
+  private static int findDroppedAge(GameTestHelper helper, Item item) {
+    AABB searchArea = new AABB(helper.absolutePos(GLOW_STICK_POS)).inflate(3.0);
+    return helper.getLevel().getEntitiesOfClass(ItemEntity.class, searchArea).stream()
+        .map(ItemEntity::getItem)
+        .filter(itemStack -> itemStack.is(item))
+        .mapToInt(GlowStickItem::getAge)
+        .findFirst()
+        .orElse(-1);
+  }
+
+  private static ItemStack createAgedGlowStick() {
+    ItemStack itemStack = new ItemStack(getGlowStickBlock().asItem());
+    GlowStickItem.setAge(itemStack, AGE_BEFORE_PICKUP);
+    return itemStack;
   }
 
   private static Block getBlock(String name) {

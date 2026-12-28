@@ -272,6 +272,16 @@ public class SmokeTest {
   }
 
   @GameTest(structure = STRUCTURE, maxTicks = MAX_TICKS)
+  public void testArmorStandLightLastsWhileHoldingGlowSticks(GameTestHelper helper) {
+    GlowStickTests.testArmorStandLightLastsWhileHoldingGlowSticks(helper);
+  }
+
+  @GameTest(structure = STRUCTURE, maxTicks = MAX_TICKS)
+  public void testMarkerArmorStandLightDoesNotFlicker(GameTestHelper helper) {
+    GlowStickTests.testMarkerArmorStandLightDoesNotFlicker(helper);
+  }
+
+  @GameTest(structure = STRUCTURE, maxTicks = MAX_TICKS)
   public void testArmorStandNeedsOnlyMusicAfterSecondGlowStick(GameTestHelper helper) {
     GlowStickTests.testArmorStandNeedsOnlyMusicAfterSecondGlowStick(helper);
   }

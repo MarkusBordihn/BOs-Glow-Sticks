@@ -53,7 +53,9 @@ public class ArmorStandDance {
 
     for (ArmorStand armorStand : level.getEntities(EntityType.ARMOR_STAND, Entity::isAlive)) {
       boolean holdsGlowStick = ArmorStandGlowSticks.isHoldingGlowStick(armorStand);
-      if (!holdsGlowStick) {
+      if (holdsGlowStick) {
+        ArmorStandLight.placeLight(level, armorStand);
+      } else {
         ArmorStandGlowSticks.removeAddedArms(armorStand);
       }
       setDancing(
