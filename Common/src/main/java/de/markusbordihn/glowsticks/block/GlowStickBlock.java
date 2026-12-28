@@ -28,6 +28,8 @@ import de.markusbordihn.glowsticks.block.glowstick.RegisteredItemReference;
 import de.markusbordihn.glowsticks.block.glowstick.WaypointNavigation;
 import de.markusbordihn.glowsticks.config.GlowSticksConfig;
 import de.markusbordihn.glowsticks.item.GlowStickColor;
+import de.markusbordihn.glowsticks.item.GlowStickItem;
+import java.util.List;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -53,6 +55,7 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -212,6 +215,17 @@ public class GlowStickBlock extends FallingBlock implements SimpleWaterloggedBlo
     }
 
     RedstoneCapable.recomputeChain(level, blockPos);
+  }
+
+  @Override
+  public List<ItemStack> getDrops(BlockState blockState, LootParams.Builder lootParams) {
+    List<ItemStack> drops = super.getDrops(blockState, lootParams);
+    for (ItemStack itemStack : drops) {
+      if (itemStack.is(this.asItem())) {
+        GlowStickItem.setAge(itemStack, BlockStateManager.getAge(blockState));
+      }
+    }
+    return drops;
   }
 
   @Override

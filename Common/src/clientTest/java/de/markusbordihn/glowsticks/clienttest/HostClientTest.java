@@ -35,9 +35,11 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.level.lighting.LightEngine;
 
 public class HostClientTest extends ClientTest {
 
@@ -55,6 +57,7 @@ public class HostClientTest extends ClientTest {
     this.waitForWorld();
     this.buildScene();
     this.giveGlowSticks();
+    this.lightUpDarkRoom();
     this.dance();
     if (Boolean.getBoolean("glowSticks.clientTest.waitForGuest")) {
       this.danceForGuest();
@@ -123,6 +126,22 @@ public class HostClientTest extends ClientTest {
     this.screenshot("03_armor_stands_with_glow_sticks");
     this.teleport(SIDE_VIEW);
     this.screenshot("04_armor_stands_with_glow_sticks_side");
+  }
+
+  private void lightUpDarkRoom() {
+    this.command("fill -3 -61 -5 10 -55 7 minecraft:smooth_stone outline");
+    this.waitTicks(40);
+    this.check(
+        "Glow sticks light up the armor stand",
+        () ->
+            this.minecraft.level.getBrightness(LightLayer.BLOCK, TWO_STICKS_POS.above())
+                == LightEngine.MAX_LEVEL);
+    this.teleport(FRONT_VIEW);
+    this.screenshot("04_dark_room_front");
+    this.teleport(SIDE_VIEW);
+    this.screenshot("04_dark_room_side");
+    this.command("fill -3 -60 -5 10 -55 7 minecraft:air replace minecraft:smooth_stone");
+    this.command("fill -3 -61 -5 10 -61 7 minecraft:grass_block");
   }
 
   private void dance() {
