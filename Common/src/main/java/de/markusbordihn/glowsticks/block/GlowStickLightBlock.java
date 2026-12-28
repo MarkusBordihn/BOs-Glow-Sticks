@@ -19,6 +19,7 @@
 
 package de.markusbordihn.glowsticks.block;
 
+import de.markusbordihn.glowsticks.entity.decoration.ArmorStandLight;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -78,6 +79,11 @@ public class GlowStickLightBlock extends Block {
   @Override
   public void tick(
     BlockState blockState, ServerLevel level, BlockPos blockPos, RandomSource random) {
+    if (ArmorStandLight.isLitByArmorStand(level, blockPos)) {
+      this.scheduleTick(level, blockPos);
+      return;
+    }
+
     level.setBlockAndUpdate(blockPos, this.getExpiredState(blockState));
   }
 

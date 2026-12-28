@@ -7,6 +7,13 @@ All notable changes to this project will be documented in this file.
 This change log includes the summarized changes.
 For the full changelog, please go to the [GitHub History][history] instead.
 
+### 7.8.0
+
+- Fixed NeoForge showing `0.0NONE` instead of the version number of the mod.
+- Fixed thrown and broken glow sticks returning with a full lifetime instead of the remaining one.
+  Glow sticks with a different remaining lifetime do not stack.
+- Added light to glow sticks held by armor stands, they now shine like placed ones.
+
 ### 7.7.0
 
 - Fixed water disappearing when glow sticks under water are replaced or recolored.
